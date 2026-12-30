@@ -2,9 +2,9 @@ import copy
 import json
 
 import pytest
-
 from conftest import ROOT
-from workers.reply_format import BadReply, read_reply
+
+from common.reply_format import BadReply, read_reply
 
 SAVED = json.loads((ROOT / "data/dev/saved_replies.json").read_text(encoding="utf-8"))
 MESSAGE, GOOD = SAVED[0]["text"], SAVED[0]["reply"]

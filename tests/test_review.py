@@ -1,0 +1,137 @@
+import os
+
+import pytest
+from conftest import add_message
+from fastapi.testclient import TestClient
+from test_worker import BAD, BUSY, GOOD, TEXT, count, job
+
+from api.main import create_app
+from workers.answers import Answer
+
+ME = {"resolved_by": "niranjan"}
+
+
+@pytest.fixture
+def worker(make_worker):
+    return make_worker()
+
+
+@pytest.fixture
+def api(fresh_database_url, worker):
+    app = create_app(fresh_database_url, os.environ["REDIS_URL"], worker.stream)
+    with TestClient(app) as client:
+        yield client
+
+
+def fail(live_db, worker, *answers, number=1):
+    """Put one message on the review list. Returns the message's id."""
+    id = add_message(live_db, TEXT, number)
+    worker.asker.answers = list(answers)
+    while worker.handle(id) != "in_review":
+        pass
+    return id
+
+
+def resolve(api, review_id, **decision):
+    return api.post(f"/review/{review_id}/resolve", json=ME | decision)
+
+
+def test_list_shows_the_original_the_reason_and_the_last_reply(api, live_db, worker):
+    assert api.get("/review").json() == []
+    id = fail(live_db, worker, BAD, BAD)
+    (item,) = api.get("/review").json()
+    assert (item["id"], item["text"], item["reason"]) == (id, TEXT, "bad_reply")
+    assert item["last_reply"] == BAD.raw_reply
+    assert "reports" in item["details"]
+
+
+def test_person_fills_in_the_facts(api, live_db, worker):
+    id = fail(live_db, worker, BAD, BAD)
+    review_id = api.get("/review").json()[0]["review_id"]
+    report = {"has_elderly": True, "place_words": ["near the old temple"], "danger": 2}
+    reply = resolve(api, review_id, outcome="filled_in", reports=[report], note="Clear")
+    assert (reply.status_code, reply.json()) == (200, {"id": id, "status": "extracted"})
+
+    message = api.get(f"/messages/{id}").json()
+    assert (message["text"], message["status"]) == (TEXT, "extracted")
+    assert message["extraction"]["made_by"] == "person"
+    (saved,) = message["extraction"]["reports"]
+    assert saved["people_min"] is None and saved["has_children"] is None
+    assert (saved["has_elderly"], saved["danger"]) == (True, 2)
+    assert api.get("/review").json() == []
+    assert count(live_db, "extraction_attempts") == 2  # the failed replies are kept
+    row = live_db.execute("SELECT resolved_by, note, resolved_at IS NULL FROM review_items")
+    assert row.fetchone() == ("niranjan", "Clear", False)
+
+
+@pytest.mark.parametrize(
+    "decision",
+    [
+        {"outcome": "filled_in"},
+        {"outcome": "filled_in", "reports": []},
+        {"outcome": "filled_in", "reports": [{"danger": 7}]},
+        {"outcome": "filled_in", "reports": [{"people_min": 5, "people_max": 2}]},
+        {"outcome": "filled_in", "reports": [{"place_words": ["at the airport"]}]},
+        {"outcome": "filled_in", "reports": [{"needs": ["rescue", "rescue"]}]},
+        {"outcome": "nothing_to_extract"},
+        {"outcome": "try_again", "resolved_by": " "},
+        {"outcome": "try_again", "reports": [{}]},
+        {"outcome": "delete"},
+        {},
+    ],
+)
+def test_bad_decisions_are_refused_and_change_nothing(api, live_db, worker, decision):
+    fail(live_db, worker, BAD, BAD)
+    (item,) = api.get("/review").json()
+    assert resolve(api, item["review_id"], **decision).status_code == 422
+    assert api.get("/review").json() == [item]
+    assert job(live_db)[0] == "in_review"
+    assert count(live_db, "extractions") == 0
+
+
+def test_nothing_to_extract_is_saved_as_an_empty_list(api, live_db, worker):
+    id = fail(live_db, worker, Answer("declined"))
+    review_id = api.get("/review").json()[0]["review_id"]
+    resolve(api, review_id, outcome="nothing_to_extract", note="Only a thank you")
+    extraction = api.get(f"/messages/{id}").json()["extraction"]
+    assert (extraction["reports"], extraction["note"]) == ([], "Only a thank you")
+
+
+def test_try_again_gives_a_fresh_set_of_tries(api, live_db, worker):
+    id = fail(live_db, worker, BAD, BAD)
+    review_id = api.get("/review").json()[0]["review_id"]
+    assert resolve(api, review_id, outcome="try_again").json()["status"] == "waiting"
+    assert job(live_db) == ("waiting", 0)
+    worker.asker.answers = [GOOD]
+    assert worker.run_once() == "extracted"
+    assert api.get(f"/messages/{id}").json()["extraction"]["made_by"] == "model"
+
+
+def test_message_can_come_back_to_review_after_another_try(api, live_db, worker):
+    fail(live_db, worker, BAD, BAD)
+    review_id = api.get("/review").json()[0]["review_id"]
+    resolve(api, review_id, outcome="try_again")
+    worker.asker.answers = [BAD, BAD]
+    assert worker.run_once() == "in_review"
+    assert api.get("/review").json()[0]["review_id"] != review_id
+
+
+def test_item_can_be_resolved_only_once(api, live_db, worker):
+    fail(live_db, worker, BAD, BAD)
+    review_id = api.get("/review").json()[0]["review_id"]
+    assert resolve(api, review_id, outcome="nothing_to_extract", note="x").status_code == 200
+    assert resolve(api, review_id, outcome="try_again").status_code == 409
+    assert resolve(api, 999, outcome="try_again").status_code == 404
+    assert job(live_db)[0] == "extracted"
+
+
+def test_all_outage_failures_can_be_retried_at_once(api, live_db, worker):
+    for number in (1, 2):
+        fail(live_db, worker, *[BUSY] * 5, number=number)
+    bad = fail(live_db, worker, BAD, BAD, number=3)
+    assert api.post("/review/retry-unavailable", json=ME).json() == {"queued_again": 2}
+    assert [item["id"] for item in api.get("/review").json()] == [bad]
+    worker.asker.answers = [GOOD, GOOD]
+    assert [worker.run_once(), worker.run_once()] == ["extracted"] * 2
+    status = api.get("/status").json()
+    assert status["saved"] == status["extracted"] + status["in_review"] == 3

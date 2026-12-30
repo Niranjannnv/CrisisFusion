@@ -21,6 +21,8 @@ from psycopg_pool import ConnectionPool
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
 from common import queue as job_queue
+from common.extractions import save_reports
+from common.reply_format import FORMAT_VERSION, BadReply, PersonReport, check_reports
 
 log = logging.getLogger("uvicorn.error")
 
@@ -51,6 +53,27 @@ class NewMessage(BaseModel):
     language: Literal["en", "ml", "ml-Latn", "hi", "mixed"] | None = None
 
 
+class Decision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    resolved_by: Text
+    note: Text | None = None
+
+
+class FillIn(Decision):
+    outcome: Literal["filled_in"]
+    reports: Annotated[list[PersonReport], Field(min_length=1)]
+
+
+class TryAgain(Decision):
+    outcome: Literal["try_again"]
+
+
+class NothingToExtract(Decision):
+    outcome: Literal["nothing_to_extract"]
+    note: Text
+
+
 def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60):
     @asynccontextmanager
     async def lifespan(app):
@@ -73,6 +96,13 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
         checker.join()
         app.state.queue.close()
         app.state.pool.close()
+
+    def queue_now(db, message_id=None):
+        """Queue due jobs. If the queue is down, the regular check does it later."""
+        try:
+            job_queue.queue_due_jobs(db, app.state.queue, stream, message_id=message_id)
+        except redis.RedisError as error:
+            log.warning("Messages are saved but not queued yet: %s", error)
 
     app = FastAPI(title="CrisisFusion message API", lifespan=lifespan)
 
@@ -115,10 +145,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                     db.execute("INSERT INTO extraction_jobs (message_id) VALUES (%s)", row)
 
             if row:
-                try:
-                    job_queue.queue_due_jobs(db, app.state.queue, stream, message_id=row[0])
-                except redis.RedisError as error:
-                    log.warning("Message %s is saved but not queued yet: %s", row[0], error)
+                queue_now(db, row[0])
                 return {"id": row[0], "status": "waiting"}
 
             id, body, status = db.execute(
@@ -182,6 +209,104 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             )
             saved = db.execute("SELECT count(*) FROM messages").fetchone()[0]
         return {"saved": saved} | counts
+
+    @app.get("/review")
+    def list_review_items(limit: Annotated[int, Field(ge=1, le=500)] = 100):
+        """List messages that need a person, longest waiting first."""
+        with app.state.pool.connection() as db, db.cursor(row_factory=dict_row) as rows:
+            return rows.execute(
+                """
+                SELECT r.id AS review_id, m.id, m.external_id AS message_id, m.source,
+                       m.language, m.body AS text, m.received_at, r.reason, r.details,
+                       r.created_at AS in_review_since,
+                       (SELECT raw_reply FROM extraction_attempts a
+                        WHERE a.message_id = m.id ORDER BY a.id DESC LIMIT 1) AS last_reply
+                FROM review_items r JOIN messages m ON m.id = r.message_id
+                WHERE r.outcome IS NULL ORDER BY r.id LIMIT %s
+                """,
+                [limit],
+            ).fetchall()
+
+    @app.post("/review/{review_id}/resolve")
+    def resolve_review_item(
+        review_id: Annotated[int, Field(ge=1, lt=2**63)],
+        decision: Annotated[
+            FillIn | TryAgain | NothingToExtract, Field(discriminator="outcome")
+        ],
+    ):
+        """Record what a person decided about one message."""
+        with app.state.pool.connection() as db:
+            with db.transaction():
+                item = db.execute(
+                    """
+                    SELECT r.message_id, r.outcome, m.body
+                    FROM review_items r JOIN messages m ON m.id = r.message_id
+                    WHERE r.id = %s FOR UPDATE OF r
+                    """,
+                    [review_id],
+                ).fetchone()
+                if not item:
+                    raise HTTPException(404, "There is no review item with this id.")
+                message_id, earlier_outcome, body = item
+                if earlier_outcome:
+                    raise HTTPException(409, f"Already resolved as {earlier_outcome}.")
+
+                reports = decision.reports if decision.outcome == "filled_in" else []
+                try:
+                    check_reports(reports, body, evidence_needed=False)
+                except BadReply as error:
+                    raise HTTPException(422, str(error)) from None
+
+                db.execute(
+                    "UPDATE review_items SET outcome = %s, resolved_by = %s,"
+                    " resolved_at = now(), note = %s WHERE id = %s",
+                    [decision.outcome, decision.resolved_by, decision.note, review_id],
+                )
+                if decision.outcome == "try_again":
+                    status = "waiting"
+                    db.execute(
+                        "UPDATE extraction_jobs SET status = 'waiting', tries = 0,"
+                        " next_try_at = now() WHERE message_id = %s",
+                        [message_id],
+                    )
+                else:
+                    status = "extracted"
+                    extraction_id = db.execute(
+                        "INSERT INTO extractions (message_id, made_by, format_version, note)"
+                        " VALUES (%s, 'person', %s, %s) RETURNING id",
+                        [message_id, FORMAT_VERSION, decision.note],
+                    ).fetchone()[0]
+                    save_reports(db, extraction_id, reports)
+                    db.execute(
+                        "UPDATE extraction_jobs SET status = 'extracted' WHERE message_id = %s",
+                        [message_id],
+                    )
+            if status == "waiting":
+                queue_now(db, message_id)
+        return {"id": message_id, "status": status}
+
+    @app.post("/review/retry-unavailable")
+    def retry_all_unavailable(decision: Decision):
+        """Try again for every message that failed because Claude was unavailable."""
+        with app.state.pool.connection() as db:
+            with db.transaction():
+                ids = [
+                    row[0]
+                    for row in db.execute(
+                        "UPDATE review_items SET outcome = 'try_again', resolved_by = %s,"
+                        " resolved_at = now(), note = %s"
+                        " WHERE outcome IS NULL AND reason = 'service_unavailable'"
+                        " RETURNING message_id",
+                        [decision.resolved_by, decision.note],
+                    )
+                ]
+                db.execute(
+                    "UPDATE extraction_jobs SET status = 'waiting', tries = 0,"
+                    " next_try_at = now() WHERE message_id = ANY(%s)",
+                    [ids],
+                )
+            queue_now(db)
+        return {"queued_again": len(ids)}
 
     return app
 

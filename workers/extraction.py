@@ -15,12 +15,12 @@ from pathlib import Path
 import psycopg
 import redis
 from dotenv import load_dotenv
-from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from common import queue as job_queue
+from common.extractions import save_reports
+from common.reply_format import FORMAT_VERSION, BadReply, read_reply
 from workers.answers import SavedReplies
-from workers.reply_format import FORMAT_VERSION, BadReply, read_reply
 
 log = logging.getLogger("extraction")
 
@@ -219,22 +219,8 @@ class Worker:
                 """,
                 [message_id, self.asker.model, self.asker.prompt_version, FORMAT_VERSION],
             ).fetchone()
-            for position, report in enumerate(reply.reports if row else [], start=1):
-                values = report.model_dump()
-                values["evidence"] = Jsonb(values["evidence"])
-                db.execute(
-                    """
-                    INSERT INTO extracted_reports
-                        (extraction_id, position, people_min, people_max, has_children,
-                         has_elderly, has_limited_mobility, place_words, needs, danger,
-                         danger_and_time_words, evidence)
-                    VALUES (%(extraction_id)s, %(position)s, %(people_min)s, %(people_max)s,
-                            %(has_children)s, %(has_elderly)s, %(has_limited_mobility)s,
-                            %(place_words)s, %(needs)s, %(danger)s,
-                            %(danger_and_time_words)s, %(evidence)s)
-                    """,
-                    values | {"extraction_id": row[0], "position": position},
-                )
+            if row:
+                save_reports(db, row[0], reply.reports)
         log.info("Message %s: facts saved", message_id)
         return "extracted"
 

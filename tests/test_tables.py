@@ -2,10 +2,9 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+from conftest import ROOT
 from psycopg import errors
 from psycopg.types.json import Jsonb
-
-from conftest import ROOT
 
 
 def insert(db, table, **values):
