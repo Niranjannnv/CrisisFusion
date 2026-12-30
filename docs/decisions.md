@@ -2,6 +2,12 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: niranjan accepted all 100 drafted answers
+Every answer was marked right on the checking page, with no changes to the
+rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
+was a quick look and not a close reading. Say so wherever a score is reported,
+until the scoring answers have been read again slowly.
+
 ## 2026-12-30: Whole incidents go to practice or to scoring, never both
 100 development messages have drafted answers: 40 to improve the instructions
 and 60 only for scoring. Messages about one incident repeat the same facts, so
@@ -15,7 +21,7 @@ Each message is judged alone. Rescue is recorded only if the message asks for a
 boat or for someone to come, or says people are stuck. People who are safe are
 still counted, with danger 0. "Kids" and "grandmother" count as children and
 elderly without an age. Oxygen is medical, not medicine. Rumours are recorded as
-claimed. These are proposals until niranjan has checked the answers.
+claimed. niranjan accepted them on 31 December 2026.
 
 ## 2026-12-30: The instructions name their own version
 Each saved result holds a code made from the instructions' text and the effort

@@ -76,7 +76,8 @@ def ask_like_the_worker(asker, text, sleep=time.sleep):
 def read_lines(path):
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    with path.open(encoding="utf-8") as file:
+        return [json.loads(line) for line in file]
 
 
 def spread(rows, limit):
@@ -267,6 +268,8 @@ def main():
     parser.add_argument("--effort", choices=claude.EFFORTS, help="default: the value in .env")
     options = parser.parse_args()
 
+    # Windows terminals may not expect Malayalam and Hindi letters.
+    sys.stdout.reconfigure(encoding="utf-8")
     load_dotenv(ROOT / ".env")
     try:
         asker = claude.from_settings(options.effort)
