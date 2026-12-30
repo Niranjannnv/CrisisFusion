@@ -3,7 +3,6 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-import psycopg
 import pytest
 import redis
 from fastapi.testclient import TestClient
@@ -38,12 +37,6 @@ def api(fresh_database_url, queue):
         create_app(fresh_database_url, os.environ["REDIS_URL"], queue.stream)
     ) as client:
         yield client
-
-
-@pytest.fixture
-def db(fresh_database_url):
-    with psycopg.connect(fresh_database_url, autocommit=True) as connection:
-        yield connection
 
 
 def queued_ids(queue):
@@ -139,10 +132,10 @@ def test_unknown_message_is_not_found(api):
     assert api.get(f"/messages/{2**70}").status_code == 422
 
 
-def test_status_counts_each_stage(api, db):
+def test_status_counts_each_stage(api, live_db):
     for number in range(3):
         api.post("/messages", json=MESSAGE | {"message_id": f"M-{number}"})
-    db.execute(
+    live_db.execute(
         "UPDATE extraction_jobs SET status = 'in_review'"
         " WHERE message_id = (SELECT min(id) FROM messages)"
     )
@@ -155,17 +148,17 @@ def test_status_counts_each_stage(api, db):
     }
 
 
-def test_persons_facts_are_shown_before_newer_model_facts(api, db):
+def test_persons_facts_are_shown_before_newer_model_facts(api, live_db):
     id = api.post("/messages", json=MESSAGE).json()["id"]
 
     def add(made_by, prompt_version, people):
         model = "claude-haiku-5-5" if made_by == "model" else None
-        extraction = db.execute(
+        extraction = live_db.execute(
             "INSERT INTO extractions (message_id, made_by, model, prompt_version, format_version)"
             " VALUES (%s, %s, %s, %s, '1') RETURNING id",
             [id, made_by, model, prompt_version],
         ).fetchone()[0]
-        db.execute(
+        live_db.execute(
             "INSERT INTO extracted_reports (extraction_id, position, people_min, place_words,"
             " needs, danger_and_time_words, evidence) VALUES (%s, 1, %s, '{}', '{}', '{}', %s)",
             [extraction, people, Jsonb([])],
@@ -189,18 +182,18 @@ def test_persons_facts_are_shown_before_newer_model_facts(api, db):
 
 
 def test_message_is_saved_while_the_queue_is_down_and_queued_later(
-    fresh_database_url, db, queue
+    fresh_database_url, live_db, queue
 ):
     with TestClient(create_app(fresh_database_url, NO_REDIS)) as api:
         reply = api.post("/messages", json=MESSAGE)
     assert reply.status_code == 202
 
-    assert queue_due_jobs(db, queue, queue.stream) == 1
+    assert queue_due_jobs(live_db, queue, queue.stream) == 1
     assert queued_ids(queue) == [reply.json()["id"]]
-    assert queue_due_jobs(db, queue, queue.stream) == 0
+    assert queue_due_jobs(live_db, queue, queue.stream) == 0
 
 
-def test_missed_message_is_queued_by_the_regular_check(fresh_database_url, db, queue):
+def test_missed_message_is_queued_by_the_regular_check(fresh_database_url, live_db, queue):
     with TestClient(create_app(fresh_database_url, NO_REDIS)) as api:
         id = api.post("/messages", json=MESSAGE).json()["id"]
     app = create_app(fresh_database_url, os.environ["REDIS_URL"], queue.stream, check_every=0.05)
@@ -211,17 +204,17 @@ def test_missed_message_is_queued_by_the_regular_check(fresh_database_url, db, q
     assert queued_ids(queue) == [id]
 
 
-def test_only_waiting_jobs_that_are_due_are_queued(api, db, queue):
+def test_only_waiting_jobs_that_are_due_are_queued(api, live_db, queue):
     for number in range(3):
         api.post("/messages", json=MESSAGE | {"message_id": f"M-{number}"})
     queue.delete(queue.stream)
-    db.execute("UPDATE extraction_jobs SET next_try_at = now()")
-    first, second, third = [r[0] for r in db.execute("SELECT id FROM messages ORDER BY id")]
-    db.execute("UPDATE extraction_jobs SET status = 'extracted' WHERE message_id = %s", [first])
-    db.execute(
+    live_db.execute("UPDATE extraction_jobs SET next_try_at = now()")
+    first, second, third = [r[0] for r in live_db.execute("SELECT id FROM messages ORDER BY id")]
+    live_db.execute("UPDATE extraction_jobs SET status = 'extracted' WHERE message_id = %s", [first])
+    live_db.execute(
         "UPDATE extraction_jobs SET next_try_at = now() + '1 hour' WHERE message_id = %s", [second]
     )
-    assert queue_due_jobs(db, queue, queue.stream) == 1
+    assert queue_due_jobs(live_db, queue, queue.stream) == 1
     assert queued_ids(queue) == [third]
 
 

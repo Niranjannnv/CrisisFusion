@@ -2,6 +2,11 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-30: A person's facts need no evidence quotes
+A person resolving a review item can leave evidence out. Numbers, needs and
+danger are still checked, and copied phrases must still be in the message. The
+name of whoever decided is typed in, not proven, because there is no login yet.
+
 ## 2026-12-30: Every extracted fact needs a quote from the message
 A reply is refused if any quote or copied phrase is not in the original. Spacing
 and the two ways of typing some Malayalam letters are ignored. This proves the

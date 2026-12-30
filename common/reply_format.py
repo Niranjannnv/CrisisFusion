@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 FORMAT_VERSION = "1"
 
 Count = Annotated[int, Field(ge=0, le=1_000_000)]
+Danger = Annotated[int, Field(ge=0, le=3)]
+Need = Literal["rescue", "medical", "medicine", "food_water", "shelter"]
 SINGLE_PARTS = (
     "people_min",
     "people_max",
@@ -45,10 +47,25 @@ class Report(Part):
     has_elderly: bool | None
     has_limited_mobility: bool | None
     place_words: list[str]
-    needs: list[Literal["rescue", "medical", "medicine", "food_water", "shelter"]]
-    danger: Annotated[int, Field(ge=0, le=3)] | None
+    needs: list[Need]
+    danger: Danger | None
     danger_and_time_words: list[str]
     evidence: list[Evidence]
+
+
+class PersonReport(Report):
+    """Facts a person fills in. Anything left out means the message did not say."""
+
+    people_min: Count | None = None
+    people_max: Count | None = None
+    has_children: bool | None = None
+    has_elderly: bool | None = None
+    has_limited_mobility: bool | None = None
+    place_words: list[str] = []
+    needs: list[Need] = []
+    danger: Danger | None = None
+    danger_and_time_words: list[str] = []
+    evidence: list[Evidence] = []
 
 
 class Reply(Part):
@@ -88,17 +105,17 @@ def appears_in(quote, message):
     return re.search(before + re.escape(quote) + after, same_spelling(message)) is not None
 
 
-def report_problems(report, message):
+def report_problems(report, message, evidence_needed=True):
     quoted = [item.part for item in report.evidence]
     for part in SINGLE_PARTS:
         filled = getattr(report, part) is not None
-        if filled and part not in quoted:
+        if evidence_needed and filled and part not in quoted:
             yield f"{part} is filled but has no evidence"
         if not filled and part in quoted:
             yield f"{part} is empty but has evidence"
     if len(set(report.needs)) != len(report.needs):
         yield "needs lists the same need twice"
-    if quoted.count("needs") < len(report.needs):
+    if evidence_needed and quoted.count("needs") < len(report.needs):
         yield "needs must have one evidence quote for each need"
     if not report.needs and "needs" in quoted:
         yield "needs is empty but has evidence"
@@ -116,6 +133,16 @@ def report_problems(report, message):
                 yield f"a phrase in {part} is not in the message: {phrase!r}"
 
 
+def check_reports(reports, message, evidence_needed=True):
+    problems = [
+        f"report {number}: {problem}"
+        for number, report in enumerate(reports, start=1)
+        for problem in report_problems(report, message, evidence_needed)
+    ]
+    if problems:
+        raise BadReply("; ".join(problems))
+
+
 def read_reply(raw, message):
     """Turn Claude's raw reply into checked facts, or raise BadReply."""
     try:
@@ -125,11 +152,5 @@ def read_reply(raw, message):
             f"{'.'.join(map(str, e['loc'])) or 'reply'}: {e['msg']}" for e in error.errors()
         ]
         raise BadReply("; ".join(problems)) from None
-    problems = [
-        f"report {number}: {problem}"
-        for number, report in enumerate(reply.reports, start=1)
-        for problem in report_problems(report, message)
-    ]
-    if problems:
-        raise BadReply("; ".join(problems))
+    check_reports(reply.reports, message)
     return reply

@@ -5,8 +5,9 @@ and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
 **Status:** the message API saves and queues messages, and the extraction worker
-checks and stores the facts. The worker uses saved example replies for now, so
-nothing calls Claude and running it is free.
+checks and stores the facts. A person can resolve anything it could not extract.
+The worker uses saved example replies for now, so nothing calls Claude and
+running it is free.
 
 ## Start the database and queue
 
@@ -53,6 +54,9 @@ With the database and queue running, the tables created and `.venv` switched on:
 | `POST /messages` | Save a text message and queue it |
 | `GET /messages/{id}` | Show the original, its job status and its facts |
 | `GET /status` | Count messages at each stage |
+| `GET /review` | List messages that need a person, and why |
+| `POST /review/{review_id}/resolve` | Record what the person decided |
+| `POST /review/retry-unavailable` | Try again for every message that failed in an outage |
 
 It accepts connections only from your own computer and has no login.
 
@@ -70,6 +74,17 @@ Leave the API running, open a second terminal in this folder and switch on
 
 The last message in that file has a made-up people count on purpose, so it is
 refused and goes to review. So does any text that is not in the file.
+
+## Resolve a message in review
+
+Find its `review_id` with `GET /review`, then send one of these to
+`POST /review/{review_id}/resolve`:
+
+- **Fill in the facts.** Leave out anything the message does not say:
+  `{"outcome": "filled_in", "resolved_by": "your name", "reports": [{"place_words": ["near the bridge"], "danger": 2}]}`
+- **Try again:** `{"outcome": "try_again", "resolved_by": "your name"}`
+- **Nothing to extract:**
+  `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 
 ## Folders
 
