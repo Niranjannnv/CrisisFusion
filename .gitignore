@@ -1,0 +1,19 @@
+# Secrets: only the template is shared
+.env
+.env.*
+!.env.example
+
+# The locked test set must never be uploaded
+data/locked/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Next.js
+node_modules/
+.next/
+
+.DS_Store
