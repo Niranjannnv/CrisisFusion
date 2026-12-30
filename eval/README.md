@@ -2,6 +2,27 @@
 
 Scoring scripts and results. Show counts beside percentages, such as "3 of 50".
 
+## Location accuracy
+
+Free: it never calls Claude. It needs the map in the database and
+`data/dev/true_places.jsonl`, and gives no score until a person has confirmed
+every place there.
+
+1. `python -m eval.location_accuracy practice`
+2. `python -m eval.location_accuracy scoring`, once the rules are finished
+
+`true_places.jsonl` has one line for each group of people with place words:
+`message_id`, `report` (1 for the first group), `kind`, `name`, `osm_id`, `lat`,
+`lon`, `village_osm_id` and `checked_by`. Unknown values are null.
+
+| Kind | Meaning |
+| --- | --- |
+| `landmark` | A place on our map. Within 300 metres counts as right |
+| `village` | The message names only a village. The same village counts as right |
+| `missing` | A real landmark that is not on our map. Always a miss |
+| `none` | No place is named. Right only if the matcher finds nothing |
+| `unsure` | The person could not tell. Not scored |
+
 ## Incidents and priority
 
 Both run free, and keep nothing in the database:
