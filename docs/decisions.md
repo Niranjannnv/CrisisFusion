@@ -2,6 +2,25 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-30: Whole incidents go to practice or to scoring, never both
+100 development messages have drafted answers: 40 to improve the instructions
+and 60 only for scoring. Messages about one incident repeat the same facts, so
+splitting them would make the scores look better than they are. Low and medium
+effort are compared on the practice messages, and only the winner is scored.
+Claude wrote both the instructions and the drafted answers, and had seen all 100
+messages, so a person must check the answers before any score counts.
+
+## 2026-12-30: Rules used when drafting the answers
+Each message is judged alone. Rescue is recorded only if the message asks for a
+boat or for someone to come, or says people are stuck. People who are safe are
+still counted, with danger 0. "Kids" and "grandmother" count as children and
+elderly without an age. Oxygen is medical, not medicine. Rumours are recorded as
+claimed. These are proposals until niranjan has checked the answers.
+
+## 2026-12-30: The instructions name their own version
+Each saved result holds a code made from the instructions' text and the effort
+level. Changing either changes the code, so old and new results cannot be mixed.
+
 ## 2026-12-30: A person's facts need no evidence quotes
 A person resolving a review item can leave evidence out. Numbers, needs and
 danger are still checked, and copied phrases must still be in the message. The

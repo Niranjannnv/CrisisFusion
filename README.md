@@ -63,7 +63,7 @@ It accepts connections only from your own computer and has no login.
 ## Run the extraction worker
 
 Leave the API running, open a second terminal in this folder and switch on
-`.venv` there too:
+`.venv` there too. To try it without Claude, at no cost:
 
 1. Start it:
    `python -m workers.extraction --saved-replies data/dev/saved_replies.json`
@@ -74,6 +74,17 @@ Leave the API running, open a second terminal in this folder and switch on
 
 The last message in that file has a made-up people count on purpose, so it is
 refused and goes to review. So does any text that is not in the file.
+
+To use Claude, put your key in `.env` as `ANTHROPIC_API_KEY`, with a low monthly
+spending limit set in the [Claude Console](https://platform.claude.com). Then run
+`python -m workers.extraction`. Every message now costs a little money. If the key
+is wrong or the limit is reached, the worker pauses and no message is lost.
+
+## Measure accuracy
+
+`python -m eval.extraction_accuracy practice --limit 5` asks Claude about 5
+development messages and shows how each field did. This costs money. See
+[eval/README.md](eval/README.md) for the full order.
 
 ## Resolve a message in review
 

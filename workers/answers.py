@@ -1,7 +1,7 @@
 """What the worker gets back when it asks for facts, and a source of saved answers.
 
 An asker has a model, a prompt_version and ask(message, problem). It returns an
-Answer. The one that calls Claude is added in step 5 of the extraction plan.
+Answer. The one that calls Claude is in workers/claude.py.
 """
 
 import json
