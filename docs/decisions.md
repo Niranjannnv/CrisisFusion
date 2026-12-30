@@ -2,6 +2,10 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: Start the demo with a double-click
+niranjan does not want to use PowerShell. "Start demo.bat" stays very small, and
+the work is in `windows/launch.py`, because Python can be tested without Windows.
+
 ## 2026-12-31: Weeks 4 and 5 were built before their plan was approved
 niranjan asked for as much as possible to be finished overnight, to review the
 next day. The plan and its open guesses are in `docs/incidents-plan.md`. Nothing
