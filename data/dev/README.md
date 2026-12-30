@@ -4,4 +4,6 @@ Development messages and their labels. Invented messages only, never real victim
 
 The locked test set does not belong here or anywhere else in this repository. Keep it outside until Week 8.
 
+`field_labels.jsonl` holds 100 messages with the facts each one states, for measuring extraction. 40 are for practice and 60 for scoring. `checked_by` is empty until a person has checked that answer, and `unsure` says where the draft was a close call.
+
 `saved_replies.json` holds invented messages with example replies, for trying the extraction worker without Claude.

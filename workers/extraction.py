@@ -1,5 +1,7 @@
 """The extraction worker: takes queued messages and saves the facts they state.
 
+Ask Claude, which costs money and needs ANTHROPIC_API_KEY in .env:
+    python -m workers.extraction
 Try it with saved replies, at no cost:
     python -m workers.extraction --saved-replies data/dev/saved_replies.json
 """
@@ -20,6 +22,7 @@ from psycopg_pool import ConnectionPool
 from common import queue as job_queue
 from common.extractions import save_reports
 from common.reply_format import FORMAT_VERSION, BadReply, read_reply
+from workers import claude
 from workers.answers import SavedReplies
 
 log = logging.getLogger("extraction")
@@ -254,14 +257,20 @@ def main():
     parser.add_argument(
         "--saved-replies",
         metavar="FILE",
-        required=True,
         help="answer from this file instead of calling Claude",
     )
     options = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    asker = SavedReplies(options.saved_replies)
+    if options.saved_replies:
+        asker = SavedReplies(options.saved_replies)
+    else:
+        try:
+            asker = claude.from_settings()
+        except ValueError as error:
+            parser.error(str(error))
+        log.info("Asking %s, instructions %s", asker.model, asker.prompt_version)
     with ConnectionPool(
         os.environ["DATABASE_URL"],
         min_size=1,
