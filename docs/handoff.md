@@ -24,6 +24,10 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | 100 invented messages with checked facts, including place words | `data/dev/field_labels.jsonl` |
 | Map download, map file and `places` table | `workers/map_data.py`, `data/map/` |
 | Location worker, which saves the places for each report | `workers/location.py` |
+| Incident worker, merges, undo and questions. Built overnight, not yet reviewed | `workers/incidents.py`, `workers/grouping.py`, `common/incidents.py` |
+| Contradictions, verdict and priority. Built overnight, not yet reviewed | `common/verification.py`, `common/priority.py` |
+| Incident pages in the API | `api/incidents.py` |
+| Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 
 After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. Also raise `RULES_VERSION` in `workers/matcher.py`, so that new results are saved beside the old ones. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
@@ -123,9 +127,11 @@ Three invented messages in `data/dev/saved_replies.json` name real landmarks, to
 
 From the 8-week plan. Each needs its own plan, approved by niranjan.
 
+**Weeks 4 and 5 are built and wait for niranjan's review.** See `docs/incidents-plan.md` for the design, the guesses, and why the embedding model was tested and left out. Still to do: check the drafted incident answers, then measure again.
+
 **Week 4: incident matching.** The hardest week. Narrow candidates by distance and time. Score similarity with embeddings (an open multilingual model such as BGE-M3), people count and needs. The plan asks Claude about borderline pairs only, which costs money, so send those to a person or use saved replies until niranjan decides. Merge, keep separate or send to a person. Store the reason and evidence for every merge, and make every merge reversible. Done when wrong merges and missed duplicates are both measured. A wrong merge is the worse error.
 
-Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The incident answer key is still a draft outside this repository, and will need its own pull request.
+Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The practice part of the incident answer key is in `data/dev/`, still unchecked. The part for scoring stays outside until it is needed.
 
 **Week 5: verification and priority.** Detect contradictions and newer updates. Set priority with written rules: danger level, mobility, children, elderly and waiting time. Explain each priority by citing message IDs. Test messages that try to give the model instructions. Done when every priority shows its evidence.
 

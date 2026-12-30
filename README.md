@@ -92,7 +92,29 @@ district map. It never calls Claude.
 
 Three messages in `data/dev/saved_replies.json` name real landmarks.
 
+## Group messages into incidents
+
+The incident worker puts reports about the same people together and gives each
+incident a priority. It uses fixed rules and never calls Claude. The design is in
+[docs/incidents-plan.md](docs/incidents-plan.md).
+
+1. Update the tables: `python -m alembic upgrade head`
+2. Start the worker in its own terminal: `python -m workers.incidents`
+3. On the API page, try these:
+
+| Action | What it does |
+| --- | --- |
+| `GET /incidents` | List incidents, most urgent first |
+| `GET /incidents/{id}` | One incident, with its messages, evidence and every merge |
+| `GET /questions` | Pairs of messages that may be about the same people |
+| `POST /questions/{id}/answer` | Say "same" (this merges them) or "different" |
+| `POST /incidents/links/{link_id}/undo` | Undo one merge, saying who and why |
+| `POST /incidents/{id}/merge` | Put two incidents together yourself |
+| `POST /incidents/{id}/decide` | Mark an incident false, closed or open again |
+
 ## Measure accuracy
+
+`python -m eval.incident_matching` and `python -m eval.priority_check` run free.
 
 `python -m eval.extraction_accuracy practice --limit 5` asks Claude about 5
 development messages and shows how each field did. This costs money. See
