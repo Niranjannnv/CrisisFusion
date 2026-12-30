@@ -2,7 +2,7 @@
 
 Written on 30 December 2026, for continuing in Claude Code on a computer. Read `CLAUDE.md` and `docs/decisions.md` too. Update this file whenever a step is finished.
 
-**Next step: Week 3, step 3, the place-name matcher.**
+**Next step: Week 3, step 3b, the matcher that uses the sound spelling and word lists.**
 
 ## Rules that matter most now
 
@@ -43,7 +43,8 @@ docker compose up -d --build --wait
 | --- | --- | --- |
 | 1 | Map download, map file, `places` table | Done |
 | 2 | True places, checked by niranjan | Being checked on a page outside this repository |
-| 3 | Matcher: sound spelling, word lists, candidates, confidence | **Next** |
+| 3a | Sound spelling and word lists: `common/sounds.py`, `common/place_words.py` | Done |
+| 3b | Matcher: candidates and confidence | **Next** |
 | 4 | Worker that saves results for each message | To do |
 | 5 | Report with the top-three score | To do, needs step 2 |
 
