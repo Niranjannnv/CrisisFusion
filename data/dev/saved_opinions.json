@@ -1,0 +1,61 @@
+{
+  "pairs": [
+    {
+      "texts": [
+        "House opposite St George church, Edathua. Water came in at night, knee deep. 4 of us, we cannot go out. Need boat",
+        "Edathua St George pallikku ethire ulla veettil 4 per kudungi. Boat ayakkamo"
+      ],
+      "reply": {
+        "answer": "same",
+        "reason": "Both describe 4 people who cannot leave the house opposite St George church in Edathua, 25 minutes apart.",
+        "quotes": [
+          {
+            "message": "first",
+            "quote": "House opposite St George church, Edathua"
+          },
+          {
+            "message": "second",
+            "quote": "Edathua St George pallikku ethire ulla veettil 4 per kudungi"
+          }
+        ]
+      }
+    },
+    {
+      "texts": [
+        "Champakulam Govt LP schoolinte purakilulla Varghese chettante veettil vellam keri. 4 per und, ammachikku nadakkan pattilla. Boat venam",
+        "Champakulam Govt LP school near. 4 people, old man cannot walk, oxygen cylinder will finish by 10. Send boat fast"
+      ],
+      "reply": {
+        "answer": "unclear",
+        "reason": "Both name the Champakulam school and 4 people, but only the second mentions oxygen, and two houses near the school asked for help.",
+        "quotes": [
+          {
+            "message": "first",
+            "quote": "4 per und"
+          },
+          {
+            "message": "second",
+            "quote": "oxygen cylinder will finish by 10"
+          }
+        ]
+      }
+    }
+  ],
+  "priorities": [
+    {
+      "texts": [
+        "3 men on the roof of the tea shop next to Nedumudy bridge. Water is up to the roof edge",
+        "Nedumudy palathinaduthulla chayakkadayude mukalil 3 per und, vegam varanam"
+      ],
+      "priority": 1,
+      "reply": {
+        "priority": 1,
+        "explanation": "Three people are on the tea shop roof and the water has reached the roof edge, so their lives are at risk now.",
+        "message_ids": [
+          "M-2018",
+          "M-2021"
+        ]
+      }
+    }
+  ]
+}
