@@ -20,6 +20,8 @@ import psycopg
 from dotenv import load_dotenv
 from psycopg.types.json import Jsonb
 
+from common.place_words import name_sound, name_without_type
+
 ROOT = Path(__file__).resolve().parents[1]
 MAP_FILE = ROOT / "data" / "map" / "alappuzha_places.json"
 SERVER = "https://overpass-api.de/api/interpreter"
@@ -248,7 +250,25 @@ def load_map(db, path):
                 for place in content["places"]
             ],
         )
+    load_names(db)
     return len(content["places"])
+
+
+def load_names(db):
+    """Fill place_names again from places. Nothing else is kept there."""
+    db.execute("DELETE FROM place_names")
+    rows = []
+    for place_id, place_type, names in db.execute("SELECT id, type, names FROM places").fetchall():
+        for name in {part.strip() for value in names.values() for part in value.split(";")}:
+            sound = name_sound(name) if place_type == "village" else name_without_type(name)
+            if sound:  # "Temple" alone says nothing, and some scripts cannot be read
+                rows.append((place_id, name, sound))
+    with db.cursor() as cursor:
+        cursor.executemany(
+            "INSERT INTO place_names (place_id, name, sound) VALUES (%s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            sorted(rows),
+        )
 
 
 def summary(places):

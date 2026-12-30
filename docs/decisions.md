@@ -2,6 +2,21 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: How the matcher chooses, beyond the approved plan
+The Week 3 plan sets the confidence levels. These smaller rules were chosen
+while building, from the practice messages and a few made-up phrases:
+- A landmark is in a village if its name says so, or if it is within 2 km of the
+  village's point. The map itself does not say which village a landmark is in.
+- Two places of the same type within 150 m are one answer, because the map often
+  lists a place twice.
+- "Edathua palli" can match a church carrying Edathua's name. A church that is
+  only nearby is a low candidate and comes after the village.
+- If the map says only "Mullakkal Temple", it is a medium match for "Mullakkal
+  Bhagavathi temple".
+- A short list of towns outside the district gives no candidates.
+- A place more than 5 km from the named village is left out.
+The distances and the limits for how alike two names must be are guesses.
+
 ## 2026-12-31: niranjan accepted all 100 drafted answers
 Every answer was marked right on the checking page, with no changes to the
 rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this

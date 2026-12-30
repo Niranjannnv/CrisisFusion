@@ -6,6 +6,8 @@ entry of their own, because words are compared by sound. A Malayalam or Hindi
 reader should check every new word.
 """
 
+import re
+
 from common.sounds import sound_spelling
 
 # The word people use, and the kinds of place on the map it can mean.
@@ -19,6 +21,7 @@ TYPE_WORDS = {
     ("school",): "school, സ്കൂൾ, स्कूल, pallikkoodam, പള്ളിക്കൂടം, vidyalayam, വിദ്യാലയം, "
     "college, കോളേജ്",
     ("hospital",): "hospital, ഹോസ്പിറ്റൽ, aashupathri, ആശുപത്രി, अस्पताल, clinic, ക്ലിനിക്, "
+    "medical college, മെഡിക്കൽ കോളേജ്, medical college hospital, "
     "health centre, health center",
     ("post_office",): "post office, പോസ്റ്റ് ഓഫീസ്, thapal office, തപാൽ ഓഫീസ്, डाकघर",
     ("jetty",): "jetty, ജെട്ടി, boat jetty, ബോട്ട് ജെട്ടി, ferry, ഫെറി, kadavu, കടവ്",
@@ -39,6 +42,7 @@ POSITION_WORDS = {
     "opposite": "opposite, across from, ethire, എതിരെ, ethirvasham, എതിർവശം, "
     "ethirvashathu, എതിർവശത്ത്",
     "in front of": "in front of, munnil, മുന്നിൽ, munpil, മുൻപിൽ, ke saamne, के सामने",
+    "between": "between, idayil, ഇടയിൽ, ke beech, के बीच",
     "inside": "inside, ullil, ഉള്ളിൽ, akathu, അകത്ത്",
 }
 
@@ -48,7 +52,7 @@ IGNORED_WORDS = (
     "house, home, veedu, വീട്, veettil, വീട്ടിൽ, veettilum, veedinte, വീടിന്റെ, घर, "
     "shop, kada, കട, chayakkada, ചായക്കട, tea, shed, ഷെഡ്, शेड, "
     "red, chuvanna, ചുവന്ന, yellow, manja, മഞ്ഞ, green, pacha, പച്ച, blue, neela, നീല, "
-    "white, vella, വെള്ള, ulla, ഉള്ള"
+    "white, vella, വെള്ള, ulla, ഉള്ള, relief, camp, ക്യാമ്പ്, शिविर"
 )
 
 # One name written in ways that do not sound alike. The first is used for comparing.
@@ -70,6 +74,15 @@ SAME_NAMES = (
     "south, thekku, തെക്ക്",
     "east, kizhakku, കിഴക്ക്",
     "west, padinjaru, പടിഞ്ഞാറ്",
+)
+
+# Towns outside Alappuzha district. If a message names one of these and no village
+# inside the district, nothing on our map can be right.
+OUTSIDE_TOWNS = (
+    "Kottayam, കോട്ടയം, Changanassery, ചങ്ങനാശ്ശേരി, Thiruvalla, തിരുവല്ല, "
+    "Pathanamthitta, പത്തനംതിട്ട, Kollam, കൊല്ലം, Kochi, കൊച്ചി, Ernakulam, എറണാകുളം, "
+    "Idukki, ഇടുക്കി, Thrissur, തൃശ്ശൂർ, Thiruvananthapuram, തിരുവനന്തപുരം, Trivandrum, "
+    "Vaikom, വൈക്കം, Kumarakom, കുമരകം, Pandalam, പന്തളം, Aluva, ആലുവ, Wayanad, വയനാട്"
 )
 
 # Malayalam adds these to the end of a word, such as schoolinte (of the school)
@@ -107,7 +120,7 @@ _LONGEST = max(len(sound.split()) for sound in _SAME)
 
 def name_sound(name):
     """The sound of a name, with "Government" and "Govt" and such made the same."""
-    words = sound_spelling(name).split()
+    words = re.sub(r"\bsri *", "", sound_spelling(name)).split()  # Sree is only a title
     found, place = [], 0
     while place < len(words):
         for length in range(_LONGEST, 0, -1):  # the longest match wins
@@ -161,6 +174,17 @@ def types_of(words):
 def position_of(words):
     """ "behind" for purakil, പുറകിൽ and so on, or None."""
     return _look_up(_POSITIONS, words)
+
+
+def name_without_type(name):
+    """The sound of a map name without its kind: "St George Church" is "st keork"."""
+    words, kept, place = name.split(), [], 0
+    while place < len(words):
+        length = next((n for n in (2, 1) if types_of(" ".join(words[place : place + n]))), 0)
+        if not length:
+            kept.append(words[place])
+        place += length or 1
+    return name_sound(" ".join(kept))
 
 
 def is_ignored(word):
