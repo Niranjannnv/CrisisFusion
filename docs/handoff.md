@@ -50,7 +50,7 @@ docker compose up -d --build --wait
 | 3a | Sound spelling and word lists: `common/sounds.py`, `common/place_words.py` | Done |
 | 3b | Matcher: candidates and confidence: `workers/matcher.py`, table `place_names` | Done |
 | 4 | Worker that saves results for each message: `workers/location.py` | Done |
-| 5 | Report with the top-three score | **Next**, waiting for step 2 |
+| 5 | Report with the top-three score: `eval/location_accuracy.py` | Command done. **Next:** the score, waiting for step 2 |
 
 **Step 2 needs no work here.** When niranjan finishes the page, the answers arrive as a pull request that adds `data/dev/true_places.jsonl`. Do not fill in true places from the matcher's own output, because that would be marking its own homework.
 
