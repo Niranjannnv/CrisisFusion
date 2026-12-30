@@ -137,7 +137,18 @@ One window runs everything: messages go in, incidents form, a boat plan appears,
 and you approve or reject it. It uses 12 invented messages with prepared replies,
 so nothing calls Claude and it is free.
 
-Open Docker Desktop first. Then, in PowerShell, from this folder:
+On Windows you need [Python](https://www.python.org/downloads/) and
+[Docker Desktop](https://docs.docker.com/desktop/):
+
+1. Open Docker Desktop and wait until it says "Engine running".
+2. Double-click **Start demo** in the project folder. The first time takes several
+   minutes. The page then opens in your browser.
+3. To stop, double-click **Stop demo**. Your decisions are kept.
+
+If something is missing, the window says what to do. "Start demo" also gets the
+newest version of the project from GitHub each time.
+
+<details><summary>With commands instead</summary>
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements.txt
@@ -145,7 +156,11 @@ docker compose up -d --build --wait
 .venv\Scripts\python -m planner.demo
 ```
 
-Leave the window open and go to <http://127.0.0.1:8010>. Press Ctrl+C to stop.
+Go to <http://127.0.0.1:8010>. Press Ctrl+C to stop.
+
+</details>
+
+On the page:
 
 1. Type your name at the top right. Every decision needs one.
 2. Press **Next message** until 08:05. The urgent message D-07 takes Boat 2 from
@@ -171,6 +186,7 @@ There are two other ways to open the dashboard:
 
 | Folder | Holds |
 | --- | --- |
+| `windows/` | The program behind "Start demo" and "Stop demo" |
 | `api/` | FastAPI routes |
 | `common/` | Code shared by the API and the workers |
 | `workers/` | Extraction, location, matching, verification and speech to text |
