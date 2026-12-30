@@ -20,3 +20,7 @@ React with Leaflet, OpenStreetMap data, OR-Tools, Docker Compose, pytest.
   use real victims' data. Keep API keys in .env.
 - Record important choices in docs/decisions.md.
 - After each feature, explain it simply and ask me two interview questions.
+
+## Where to start
+Read docs/handoff.md first. It says what is built, which plan is approved and
+what the next step is. Update it when a step is finished.
