@@ -1,0 +1,93 @@
+[
+  {
+    "text": "Stuck near the old temple, water rising. My father is 74 and can't walk. Please send a boat.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": null,
+          "people_max": null,
+          "has_children": null,
+          "has_elderly": true,
+          "has_limited_mobility": true,
+          "place_words": ["near the old temple"],
+          "needs": ["rescue"],
+          "danger": 2,
+          "danger_and_time_words": ["Stuck", "water rising"],
+          "evidence": [
+            {"part": "has_elderly", "quote": "My father is 74"},
+            {"part": "has_limited_mobility", "quote": "can't walk"},
+            {"part": "needs", "quote": "Please send a boat"},
+            {"part": "danger", "quote": "Stuck"}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "text": "3 or 4 people on the roof by the ferry. Another family of 5 in the school is safe but needs food.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": 3,
+          "people_max": 4,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": ["by the ferry"],
+          "needs": [],
+          "danger": 3,
+          "danger_and_time_words": ["on the roof"],
+          "evidence": [
+            {"part": "people_min", "quote": "3 or 4 people"},
+            {"part": "people_max", "quote": "3 or 4 people"},
+            {"part": "danger", "quote": "on the roof"}
+          ]
+        },
+        {
+          "people_min": 5,
+          "people_max": 5,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": ["in the school"],
+          "needs": ["food_water"],
+          "danger": 1,
+          "danger_and_time_words": [],
+          "evidence": [
+            {"part": "people_min", "quote": "family of 5"},
+            {"part": "people_max", "quote": "family of 5"},
+            {"part": "needs", "quote": "needs food"},
+            {"part": "danger", "quote": "safe but needs food"}
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "text": "Thank you to everyone who helped yesterday.",
+    "reply": {"reports": []}
+  },
+  {
+    "text": "My family is stuck near the bridge.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": 4,
+          "people_max": 4,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": ["near the bridge"],
+          "needs": [],
+          "danger": 2,
+          "danger_and_time_words": ["stuck"],
+          "evidence": [
+            {"part": "people_min", "quote": "family of four"},
+            {"part": "people_max", "quote": "family of four"},
+            {"part": "danger", "quote": "stuck"}
+          ]
+        }
+      ]
+    }
+  }
+]

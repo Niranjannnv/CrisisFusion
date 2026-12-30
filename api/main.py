@@ -48,7 +48,7 @@ class NewMessage(BaseModel):
     text: Annotated[Text, Field(max_length=4000)]
     received_at: AwareDatetime
     sender_id: Text | None = None
-    language: Literal["en", "ml", "ml-Latn", "mixed"] | None = None
+    language: Literal["en", "ml", "ml-Latn", "hi", "mixed"] | None = None
 
 
 def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60):

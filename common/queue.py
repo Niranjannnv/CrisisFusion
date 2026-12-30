@@ -23,17 +23,18 @@ def connect(redis_url):
 
 
 def queue_due_jobs(db, queue, stream=STREAM, message_id=None, limit=500):
-    """Queue waiting jobs that are due, or just one message's job.
+    """Queue jobs that are due, or just one message's job.
 
     A job that is still waiting 10 minutes later is queued again. The same ID
     can therefore be queued twice, so workers must check the job is still waiting.
+    A job whose worker stopped before finishing goes back to waiting.
     Returns how many were queued. Raises redis.RedisError if the queue is down.
     """
     with db.transaction():
         rows = db.execute(
             """
             SELECT message_id FROM extraction_jobs
-            WHERE status = 'waiting' AND next_try_at <= now()
+            WHERE status IN ('waiting', 'working') AND next_try_at <= now()
               AND (%(id)s::bigint IS NULL OR message_id = %(id)s)
             ORDER BY next_try_at LIMIT %(limit)s
             FOR UPDATE SKIP LOCKED
@@ -44,7 +45,7 @@ def queue_due_jobs(db, queue, stream=STREAM, message_id=None, limit=500):
         for id in ids:
             queue.xadd(stream, {"message_id": id})
         db.execute(
-            "UPDATE extraction_jobs SET next_try_at = now() + %s::interval"
+            "UPDATE extraction_jobs SET status = 'waiting', next_try_at = now() + %s::interval"
             " WHERE message_id = ANY(%s)",
             [QUEUE_AGAIN_AFTER, ids],
         )

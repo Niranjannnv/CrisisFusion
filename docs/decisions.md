@@ -2,6 +2,16 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-30: Every extracted fact needs a quote from the message
+A reply is refused if any quote or copied phrase is not in the original. Spacing
+and the two ways of typing some Malayalam letters are ignored. This proves the
+words exist, not that they were understood, so accuracy is still measured.
+
+## 2026-12-30: A stopped worker's job is taken over after 3 minutes
+The database records when a job was started. After 3 minutes another worker may
+take it, and the first worker's late result is then ignored. A message that
+stops the worker 5 times goes to review instead of being tried forever.
+
 ## 2026-12-30: The database, not the queue, records what is left to do
 Redis only carries message IDs. If it is down, the message is still saved, and
 the API checks every minute for jobs to queue. A job still waiting after 10
