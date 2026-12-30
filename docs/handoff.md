@@ -2,7 +2,7 @@
 
 Written on 30 December 2026, for continuing in Claude Code on a computer. Read `CLAUDE.md` and `docs/decisions.md` too. Update this file whenever a step is finished.
 
-**Next step: Week 3, step 4, the worker that saves the matcher's results.**
+**Next step: Week 3, step 5, the report. It needs the true places from step 2 first.**
 
 ## Rules that matter most now
 
@@ -23,9 +23,14 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Extraction accuracy report. Never run with Claude, so there is no score yet | `eval/extraction_accuracy.py` |
 | 100 invented messages with checked facts, including place words | `data/dev/field_labels.jsonl` |
 | Map download, map file and `places` table | `workers/map_data.py`, `data/map/` |
+| Location worker, which saves the places for each report | `workers/location.py` |
+| Incident worker, merges, undo and questions. Built overnight, not yet reviewed | `workers/incidents.py`, `workers/grouping.py`, `common/incidents.py` |
+| Contradictions, verdict and priority. Built overnight, not yet reviewed | `common/verification.py`, `common/priority.py` |
+| Incident pages in the API | `api/incidents.py` |
+| Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 
-After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
+After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. Also raise `RULES_VERSION` in `workers/matcher.py`, so that new results are saved beside the old ones. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
 
 The 100 answers had one quick check, not a close reading. Say so beside any score.
 
@@ -48,8 +53,8 @@ docker compose up -d --build --wait
 | 2 | True places, checked by niranjan | Being checked on a page outside this repository |
 | 3a | Sound spelling and word lists: `common/sounds.py`, `common/place_words.py` | Done |
 | 3b | Matcher: candidates and confidence: `workers/matcher.py`, table `place_names` | Done |
-| 4 | Worker that saves results for each message | **Next** |
-| 5 | Report with the top-three score | To do, needs step 2 |
+| 4 | Worker that saves results for each message: `workers/location.py` | Done |
+| 5 | Report with the top-three score: `eval/location_accuracy.py` | Command done. **Next:** the score, waiting for step 2 |
 
 **Step 2 needs no work here.** When niranjan finishes the page, the answers arrive as a pull request that adds `data/dev/true_places.jsonl`. Do not fill in true places from the matcher's own output, because that would be marking its own homework.
 
@@ -108,7 +113,7 @@ Use the checked place words in `data/dev/field_labels.jsonl`, so this measures m
 - Show counts beside percentages: true place in the top three, true place first, right village only, vague messages left empty, landmark missing from the map (counts as a miss), and results by language and confidence level.
 - Write the limits beside the score: the sample is small, whoever built the matcher may have seen the scoring messages, and the place words had only a quick check.
 
-The four messages in `data/dev/saved_replies.json` have only vague places. Add a few invented ones with named places to try the whole path from message to map.
+Three invented messages in `data/dev/saved_replies.json` name real landmarks, to try the whole path from message to map.
 
 ## Label rules the matcher needs
 
@@ -122,9 +127,11 @@ The four messages in `data/dev/saved_replies.json` have only vague places. Add a
 
 From the 8-week plan. Each needs its own plan, approved by niranjan.
 
+**Weeks 4 and 5 are built and wait for niranjan's review.** See `docs/incidents-plan.md` for the design, the guesses, and why the embedding model was tested and left out. Still to do: check the drafted incident answers, then measure again.
+
 **Week 4: incident matching.** The hardest week. Narrow candidates by distance and time. Score similarity with embeddings (an open multilingual model such as BGE-M3), people count and needs. The plan asks Claude about borderline pairs only, which costs money, so send those to a person or use saved replies until niranjan decides. Merge, keep separate or send to a person. Store the reason and evidence for every merge, and make every merge reversible. Done when wrong merges and missed duplicates are both measured. A wrong merge is the worse error.
 
-Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The incident answer key is still a draft outside this repository, and will need its own pull request.
+Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The practice part of the incident answer key is in `data/dev/`, still unchecked. The part for scoring stays outside until it is needed.
 
 **Week 5: verification and priority.** Detect contradictions and newer updates. Set priority with written rules: danger level, mobility, children, elderly and waiting time. Explain each priority by citing message IDs. Test messages that try to give the model instructions. Done when every priority shows its evidence.
 
@@ -136,7 +143,7 @@ Draft rules, where danger runs from 0 (safe) to 3 (life at risk now). An inciden
 
 Priority is 4 if false, closed or danger 0; 1 for U1; 2 for U2 or U3; 3 for danger 1 or 2 that is not urgent; and null if danger is unknown. The ages and hours are guesses.
 
-**Week 6: boat planning and dashboard.** Simulate boats, seats and blocked routes. Optimise with OR-Tools and replan when information changes. Show a map, incident evidence, approve and reject buttons, and undo merge, in React with Leaflet. No boat is ever sent without a person's approval. Done when a new urgent message visibly changes the suggested plan.
+**Week 6: boat planning and dashboard.** Built before niranjan's review, and connected to the real incidents, priorities and saved approvals. `python -m planner.demo` runs the whole system in one window without paid calls. `docs/week6-plan.md` has the design, the guesses to check and what is still missing. No boat is ever sent without a person's approval.
 
 **Week 7: voice, load and failures.** Add Malayalam voice notes with an open speech model such as Whisper or AI4Bharat's. Send 10,000 messages using saved replies. The plan also tests a smaller batch with the real API, which costs money, so ask first. Stop services during processing and confirm that no message is lost or counted twice. Done when recovery tests pass.
 

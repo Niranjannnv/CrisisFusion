@@ -1,0 +1,6 @@
+# Made by 'npm run build'. Keep its line endings, and hide it in pull requests.
+web/built/** -text linguist-generated
+web/package-lock.json linguist-generated
+
+# Windows needs its own line endings in the files people double-click.
+*.bat text eol=crlf

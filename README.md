@@ -5,7 +5,7 @@ and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
 **Status:** the message API saves and queues messages, and the extraction worker
-checks and stores the facts. A person can resolve anything it could not extract.
+checks and stores the facts. The location worker finds possible places on a map. A person can resolve anything it could not extract.
 The worker uses saved example replies for now, so nothing calls Claude and
 running it is free.
 
@@ -80,7 +80,41 @@ spending limit set in the [Claude Console](https://platform.claude.com). Then ru
 `python -m workers.extraction`. Every message now costs a little money. If the key
 is wrong or the limit is reached, the worker pauses and no message is lost.
 
+## Find the places
+
+The location worker looks up the place words of every saved report on the free
+district map. It never calls Claude.
+
+1. Load the map once: `python -m workers.map_data load`
+2. Start the worker in its own terminal: `python -m workers.location`
+3. Look a message up with `GET /messages/{id}`. Each report now has a `location`
+   with up to three possible places, or a note saying why there are none.
+
+Three messages in `data/dev/saved_replies.json` name real landmarks.
+
+## Group messages into incidents
+
+The incident worker puts reports about the same people together and gives each
+incident a priority. It uses fixed rules and never calls Claude. The design is in
+[docs/incidents-plan.md](docs/incidents-plan.md).
+
+1. Update the tables: `python -m alembic upgrade head`
+2. Start the worker in its own terminal: `python -m workers.incidents`
+3. On the API page, try these:
+
+| Action | What it does |
+| --- | --- |
+| `GET /incidents` | List incidents, most urgent first |
+| `GET /incidents/{id}` | One incident, with its messages, evidence and every merge |
+| `GET /questions` | Pairs of messages that may be about the same people |
+| `POST /questions/{id}/answer` | Say "same" (this merges them) or "different" |
+| `POST /incidents/links/{link_id}/undo` | Undo one merge, saying who and why |
+| `POST /incidents/{id}/merge` | Put two incidents together yourself |
+| `POST /incidents/{id}/decide` | Mark an incident false, closed or open again |
+
 ## Measure accuracy
+
+`python -m eval.incident_matching` and `python -m eval.priority_check` run free.
 
 `python -m eval.extraction_accuracy practice --limit 5` asks Claude about 5
 development messages and shows how each field did. This costs money. See
@@ -97,14 +131,66 @@ Find its `review_id` with `GET /review`, then send one of these to
 - **Nothing to extract:**
   `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 
+## Try the whole system
+
+One window runs everything: messages go in, incidents form, a boat plan appears,
+and you approve or reject it. It uses 12 invented messages with prepared replies,
+so nothing calls Claude and it is free.
+
+On Windows you need [Python](https://www.python.org/downloads/) and
+[Docker Desktop](https://docs.docker.com/desktop/):
+
+1. Open Docker Desktop and wait until it says "Engine running".
+2. Double-click **Start demo** in the project folder. The first time takes several
+   minutes. The page then opens in your browser.
+3. To stop, double-click **Stop demo**. Your decisions are kept.
+
+If something is missing, the window says what to do. "Start demo" also gets the
+newest version of the project from GitHub each time.
+
+<details><summary>With commands instead</summary>
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+docker compose up -d --build --wait
+.venv\Scripts\python -m planner.demo
+```
+
+Go to <http://127.0.0.1:8010>. Press Ctrl+C to stop.
+
+</details>
+
+On the page:
+
+1. Type your name at the top right. Every decision needs one.
+2. Press **Next message** until 08:05. The urgent message D-07 takes Boat 2 from
+   another group.
+3. Press **Approve** or **Reject** beside a suggested boat. Nothing is really sent.
+4. Open **Could these be the same people?** and answer a question. "Same people"
+   merges two incidents, and you can undo it under "Decisions so far".
+5. At 08:50, open the incident with D-10 and press **Undo merge of D-10**.
+6. Under the map, mark a water route as blocked and watch the plan change.
+
+Stop the program and start it again: your approvals are still there. **Start over**
+deletes the demo's own database, `crisisfusion_demo`, and never your main one.
+
+There are two other ways to open the dashboard:
+
+- `.venv\Scripts\python -m planner.server` shows a sample morning without Docker.
+  It saves nothing.
+- `.venv\Scripts\python -m planner.server --database` shows the incidents in your
+  main database, while the API and the three workers run in windows of their own.
+  Run `.venv\Scripts\python -m alembic upgrade head` once before it.
+
 ## Folders
 
 | Folder | Holds |
 | --- | --- |
+| `windows/` | The program behind "Start demo" and "Stop demo" |
 | `api/` | FastAPI routes |
 | `common/` | Code shared by the API and the workers |
 | `workers/` | Extraction, location, matching, verification and speech to text |
-| `planner/` | Priority rules and boat planning |
+| `planner/` | Boat planning, approvals and the dashboard's server |
 | `web/` | Dashboard |
 | `db/` | Database image, first-time setup and table changes (`db/migrations/`) |
 | `data/dev/` | Development messages and labels |

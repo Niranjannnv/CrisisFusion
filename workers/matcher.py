@@ -27,6 +27,10 @@ from common.place_words import (
 )
 from common.sounds import sound_spelling
 
+# Change this whenever the rules, limits or word lists change. Saved results keep
+# their version, and the location worker then saves new ones beside them.
+RULES_VERSION = "1"
+
 MOST_CANDIDATES = 3
 LANDMARK_CIRCLE = 150  # metres
 VILLAGE_CIRCLE = 2000  # metres; a landmark this close to a village counts as in it

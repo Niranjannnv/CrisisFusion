@@ -68,6 +68,107 @@
     "reply": {"reports": []}
   },
   {
+    "text": "Nedumudy palathinte aduthu 6 per kudungi. Vellam kayarunnu.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": 6,
+          "people_max": 6,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": [
+            "Nedumudy palathinte aduthu"
+          ],
+          "needs": [],
+          "danger": 2,
+          "danger_and_time_words": [
+            "kudungi",
+            "Vellam kayarunnu"
+          ],
+          "evidence": [
+            {
+              "part": "people_min",
+              "quote": "6 per"
+            },
+            {
+              "part": "people_max",
+              "quote": "6 per"
+            },
+            {
+              "part": "danger",
+              "quote": "kudungi"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "text": "We are trapped in the shed behind St George church, Edathua.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": null,
+          "people_max": null,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": [
+            "shed behind St George church, Edathua"
+          ],
+          "needs": [],
+          "danger": 2,
+          "danger_and_time_words": [
+            "trapped"
+          ],
+          "evidence": [
+            {
+              "part": "danger",
+              "quote": "trapped"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "text": "മാന്നാർ മാർക്കറ്റിന് അടുത്ത് 2 പേർ കുടുങ്ങി.",
+    "reply": {
+      "reports": [
+        {
+          "people_min": 2,
+          "people_max": 2,
+          "has_children": null,
+          "has_elderly": null,
+          "has_limited_mobility": null,
+          "place_words": [
+            "മാന്നാർ മാർക്കറ്റിന് അടുത്ത്"
+          ],
+          "needs": [],
+          "danger": 2,
+          "danger_and_time_words": [
+            "കുടുങ്ങി"
+          ],
+          "evidence": [
+            {
+              "part": "people_min",
+              "quote": "2 പേർ"
+            },
+            {
+              "part": "people_max",
+              "quote": "2 പേർ"
+            },
+            {
+              "part": "danger",
+              "quote": "കുടുങ്ങി"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "text": "My family is stuck near the bridge.",
     "reply": {
       "reports": [

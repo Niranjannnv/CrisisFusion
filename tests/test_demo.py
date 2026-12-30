@@ -1,0 +1,212 @@
+"""From message to approval: the real API, workers, incidents, planner and database."""
+
+import os
+import socket
+import uuid
+
+import psycopg
+import pytest
+from dotenv import load_dotenv
+from fastapi.testclient import TestClient
+from psycopg import errors, sql
+
+from planner.demo import DemoDay
+from planner.desk import Desk, Refused
+from planner.plan import NoPlan
+from planner.sample import simulated_boats
+from planner.server import create_app
+from conftest import ROOT
+
+DATABASE = "crisisfusion_test_demo"
+
+
+def new_day(stream):
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    urls = os.environ["DATABASE_URL"], os.environ["REDIS_URL"]
+    return DemoDay(*urls, database=DATABASE, stream=stream, port=port)
+
+
+@pytest.fixture
+def day():
+    load_dotenv(ROOT / ".env")
+    day = new_day(f"test-{uuid.uuid4()}")
+    day.start_over()
+    yield day
+    day.queue.delete(day.stream)
+    day.close()
+    with psycopg.connect(day.main_url, autocommit=True) as admin:
+        name = sql.Identifier(DATABASE)
+        admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+
+
+@pytest.fixture
+def desk(day):
+    return make_desk(day)
+
+
+def make_desk(day):
+    return Desk(day, *simulated_boats(), records=day)
+
+
+def play_until(day, message_id):
+    while True:
+        newest = day.newest_message()
+        if newest and newest["message_id"] == message_id:
+            return
+        day.next_message()
+
+
+def home(day, message_id):
+    """The incident that a message is in now."""
+    return next(
+        i.incident_id
+        for i in day.incidents()
+        if message_id in [m.message_id for m in i.messages]
+    )
+
+
+def suggested(desk):
+    return {s.incident_id: s.boat_id for s in desk.plan().suggestions}
+
+
+def approve(desk, incident_id):
+    boat_id = suggested(desk)[incident_id]
+    return desk.approve(boat_id, incident_id, desk.plan().version, "Asha")
+
+
+def rows(day, query):
+    with psycopg.connect(day.url) as db:
+        return db.execute(query).fetchall()
+
+
+def test_messages_become_incidents_and_a_plan_but_never_a_dispatch(day, desk):
+    play_until(day, "D-06")
+    before = suggested(desk)
+    day.next_message()  # D-07: life at risk
+    urgent = next(i for i in day.incidents() if i.priority == 1)
+    assert urgent.messages[0].message_id == "D-07"
+    assert suggested(desk)[urgent.incident_id] == "Boat 2" == before[home(day, "D-01")]
+    play_until(day, "D-12")
+    assert rows(day, "SELECT DISTINCT status FROM extraction_jobs") == [("extracted",)]
+    assert rows(day, "SELECT count(*) FROM boat_decisions") == [(0,)]
+    with pytest.raises(ValueError, match="last message"):
+        day.next_message()
+
+
+def test_an_approval_is_still_there_after_a_restart(day, desk):
+    play_until(day, "D-02")
+    made = approve(desk, home(day, "D-01"))
+    day.close()
+    again = new_day(day.stream).open()
+    try:
+        desk = make_desk(again)
+        assert desk.dispatches() == [made] and again.shown == 2
+        assert made.suggestion["facts"]["people_max"] == 5
+        assert "Boat 2" not in suggested(desk).values()
+        desk.undo(made.number, "Ravi")
+        assert desk.dispatches() == [] and [d.kind for d in desk.log] == ["approve", "undo"]
+    finally:
+        again.close()
+
+
+def test_the_database_itself_guards_dispatches(day, desk):
+    play_until(day, "D-02")
+    approve(desk, home(day, "D-01"))
+    copy = """
+        INSERT INTO boat_decisions (kind, person, decided_for, summary, boat_id, incident_id,
+                                    plan_version, suggestion)
+        SELECT kind, {}, decided_for, summary, {}, incident_id, plan_version, {}
+        FROM boat_decisions
+    """
+    for values, refusal in [
+        (("' '", "'Boat 1'", "suggestion"), errors.CheckViolation),
+        (("person", "'Boat 1'", "NULL"), errors.CheckViolation),
+        (("person", "boat_id", "suggestion"), errors.RaiseException),
+    ]:
+        with pytest.raises(refusal), psycopg.connect(day.url) as db:
+            db.execute(copy.format(*values))
+    for change in ("UPDATE boat_decisions SET person = 'x'", "DELETE FROM boat_decisions"):
+        with pytest.raises(errors.RaiseException, match="kept forever"):
+            rows(day, change)
+
+
+def test_an_old_plan_or_old_facts_cannot_be_approved(day, desk):
+    day.next_message()
+    old = desk.plan().version
+    play_until(day, "D-02")
+    with pytest.raises(Refused, match="changed"):
+        desk.approve("Boat 2", home(day, "D-01"), old, "Asha")
+    assert rows(day, "SELECT count(*) FROM boat_decisions") == [(0,)]
+
+
+def test_a_merge_can_be_undone_and_put_back(day, desk):
+    play_until(day, "D-10")
+    together = home(day, "D-06")
+    assert home(day, "D-10") == together
+    split = desk.undo_merge(together, "D-10", "Asha", "Someone else")
+    assert home(day, "D-10") == split.other_incident_id != together
+    desk.undo(split.number, "Asha")
+    assert home(day, "D-10") == home(day, "D-06") == together
+    history = rows(day, "SELECT made_by, undone_by, undo_reason FROM merges ORDER BY id")
+    assert history == [("rules", "Asha", "Someone else"), ("person", None, None)]
+
+
+def test_an_approved_boat_follows_its_incident_into_a_merge(day, desk):
+    play_until(day, "D-03")
+    one, other = home(day, "D-01"), home(day, "D-03")
+    boat = approve(desk, other).boat_id
+    (question,) = day.questions()
+    with pytest.raises(Refused, match="reason"):
+        desk.answer(question["question_id"], True, "Asha", "")
+    merge = desk.answer(question["question_id"], True, "Asha", "Phoned them")
+    # One group with an approved boat, so no second boat is suggested for it.
+    assert [(d.boat_id, d.incident_id) for d in desk.dispatches()] == [(boat, one)]
+    assert one not in suggested(desk) and desk.warnings() == {}
+    desk.undo(merge.number, "Asha")
+    assert desk.dispatches()[0].incident_id == other and one in suggested(desk)
+
+
+def test_saying_two_groups_differ_is_kept_and_closes_the_question(day, desk):
+    play_until(day, "D-03")
+    apart = desk.answer(day.questions()[0]["question_id"], False, "Asha", "Phoned them")
+    assert day.questions() == []
+    assert home(day, "D-01") != home(day, "D-03")
+    with pytest.raises(Refused, match="no such decision"):
+        desk.undo(apart.number, "Asha")
+
+
+def test_a_decision_is_not_saved_if_the_new_plan_fails(day, desk, monkeypatch):
+    play_until(day, "D-02")
+    web = TestClient(create_app(desk))
+    state = web.get("/api/state").json()
+    s = state["plan"]["suggestions"][0]
+    choice = {"boat_id": s["boat_id"], "incident_id": s["incident_id"], "by": "Asha"}
+    choice["plan_version"] = state["plan"]["version"]
+    with monkeypatch.context() as broken:
+
+        def fail(*_, **__):
+            raise NoPlan("Too slow")
+
+        desk.plan()  # known already, so the approval itself is checked and made
+        broken.setattr("planner.desk.make_plan", fail)
+        assert web.post("/api/approve", json=choice).status_code == 503
+    assert rows(day, "SELECT count(*) FROM boat_decisions") == [(0,)]
+    state = web.post("/api/approve", json=choice).json()
+    assert state["saved"] and state["dispatches"][0]["by"] == "Asha"
+
+
+def test_starting_over_removes_only_the_demo(day, desk):
+    day.next_message()
+    web = TestClient(create_app(desk))
+    state = web.post("/api/start-over", json={}).json()
+    assert state["incidents"] == [] and state["newest_message"] is None
+    assert state["replay"] == {"number": 0, "count": 12}
+    state = web.post("/api/next-message", json={}).json()
+    assert state["newest_message"]["message_id"] == "D-01"
+
+
+def test_the_demo_refuses_to_use_the_main_database():
+    with pytest.raises(ValueError, match="main database"):
+        DemoDay("postgresql://u:p@localhost/crisisfusion_demo", "redis://localhost")

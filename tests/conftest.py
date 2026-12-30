@@ -119,3 +119,19 @@ def add_message(db, text="Stuck near the old temple", number=1):
     return id
 
 
+
+
+def add_report(db, place_words, number=1):
+    """A message with one saved report. Returns the report's id."""
+    message = add_message(db, f"Stuck {place_words}", number)
+    extraction = db.execute(
+        "INSERT INTO extractions (message_id, made_by, format_version)"
+        " VALUES (%s, 'person', '1') RETURNING id",
+        [message],
+    ).fetchone()[0]
+    return db.execute(
+        "INSERT INTO extracted_reports"
+        " (extraction_id, position, place_words, needs, danger_and_time_words, evidence)"
+        " VALUES (%s, 1, %s, '{}', '{}', '[]') RETURNING id",
+        [extraction, place_words],
+    ).fetchone()[0]

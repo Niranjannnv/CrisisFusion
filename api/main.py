@@ -18,28 +18,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from api.incidents import router as incident_routes
+from api.text import Text
 from common import queue as job_queue
 from common.extractions import save_reports
 from common.reply_format import FORMAT_VERSION, BadReply, PersonReport, check_reports
 
 log = logging.getLogger("uvicorn.error")
-
-
-def storable(value):
-    if not value.strip():
-        raise ValueError("must not be blank")
-    if "\x00" in value:
-        raise ValueError("must not contain a null character")
-    try:
-        value.encode()
-    except UnicodeEncodeError:
-        raise ValueError("contains a broken character") from None
-    return value
-
-
-Text = Annotated[str, AfterValidator(storable)]
 
 
 class NewMessage(BaseModel):
@@ -105,6 +92,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             log.warning("Messages are saved but not queued yet: %s", error)
 
     app = FastAPI(title="CrisisFusion message API", lifespan=lifespan)
+    app.include_router(incident_routes)
 
     @app.exception_handler(RequestValidationError)
     def bad_request(request: Request, error: RequestValidationError):
@@ -165,7 +153,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
 
     @app.get("/messages/{id}")
     def show_message(id: Annotated[int, Field(ge=1, lt=2**63)]):
-        """Show the original, its job status and its facts, if there are any."""
+        """Show the original, its job status, and any facts and possible places."""
         with app.state.pool.connection() as db, db.cursor(row_factory=dict_row) as rows:
             message = rows.execute(
                 """
@@ -192,8 +180,24 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                     """
                     SELECT people_min, people_max, has_children, has_elderly,
                            has_limited_mobility, place_words, needs, danger,
-                           danger_and_time_words, evidence
-                    FROM extracted_reports WHERE extraction_id = %s ORDER BY position
+                           danger_and_time_words, evidence, l.location
+                    FROM extracted_reports r LEFT JOIN LATERAL (
+                        -- The newest result. Null means it was not looked up yet.
+                        SELECT jsonb_build_object(
+                            'note', note, 'rules_version', rules_version, 'map_date', map_date,
+                            'candidates', coalesce((
+                                SELECT jsonb_agg(jsonb_build_object(
+                                    'osm_id', osm_id, 'name', name, 'type', type,
+                                    'lat', ST_Y(point::geometry), 'lon', ST_X(point::geometry),
+                                    'circle_metres', circle_metres,
+                                    'confidence', confidence, 'reason', reason
+                                ) ORDER BY rank)
+                                FROM location_candidates WHERE result_id = location_results.id
+                            ), '[]')
+                        ) AS location
+                        FROM location_results WHERE report_id = r.id ORDER BY id DESC LIMIT 1
+                    ) l ON true
+                    WHERE extraction_id = %s ORDER BY position
                     """,
                     [extraction.pop("id")],
                 ).fetchall()

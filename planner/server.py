@@ -1,0 +1,270 @@
+"""The dashboard's server.
+
+An invented morning, with no database, Docker or internet:
+    python -m planner.server
+The incidents in your main database, while the API and workers run:
+    python -m planner.server --database
+For the whole system in one window, see planner/demo.py.
+"""
+
+import argparse
+import mimetypes
+import os
+import threading
+from dataclasses import asdict
+from pathlib import Path
+from typing import Annotated, Literal
+
+import psycopg
+import uvicorn
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel, ConfigDict, StringConstraints
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from planner.desk import Desk, Refused
+from planner.plan import NoPlan
+from planner.sample import SampleDay, simulated_boats
+from planner.saved import DatabaseDay
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "web" / "built"
+PORT = 8010
+
+# Some Windows computers label .js files as plain text, and browsers then refuse them.
+mimetypes.add_type("text/javascript", ".js")
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Signed(Body):
+    by: Name
+
+
+class Approve(Signed):
+    boat_id: str
+    incident_id: str
+    plan_version: str
+
+
+class Reject(Approve):
+    why: Literal["not_this_boat", "boat_unavailable", "check_first"]
+    note: Annotated[str, StringConstraints(max_length=500)] | None = None
+
+
+class BlockRoute(Signed):
+    link_id: str
+    reason: Reason
+
+
+class UndoMerge(Signed):
+    incident_id: str
+    message_id: str
+    reason: Reason
+
+
+class Answer(Signed):
+    question_id: int
+    same: bool
+    reason: Reason
+
+
+class Undo(Signed):
+    number: int
+
+
+def describe_changes(before, after, incidents):
+    """Say in words how the suggested boats differ between two plans."""
+
+    def boats(plan):
+        result = {}
+        for s in plan.suggestions:
+            result.setdefault(s.incident_id, []).append(s.boat_id)
+        return {id: " and ".join(sorted(names)) for id, names in result.items()}
+
+    old, new = boats(before), boats(after)
+    names = {i.incident_id: i.place_name or "place not stated" for i in incidents}
+    lines = []
+    for id in sorted(old.keys() | new.keys()):
+        label = f"{id} ({names.get(id, 'no longer an incident')})"
+        if id not in old:
+            lines.append(f"{new[id]} is now suggested for {label}.")
+        elif id not in new:
+            lines.append(f"{old[id]} is no longer suggested for {label}.")
+        elif old[id] != new[id]:
+            lines.append(f"{label} now gets {new[id]} instead of {old[id]}.")
+    return lines
+
+
+def sample_desk():
+    day = SampleDay()
+    return Desk(day, day.boats, day.network)
+
+
+def create_app(desk=None, dashboard=DASHBOARD):
+    desk = desk or sample_desk()
+    day, network = desk.source, desk.network
+    # Only a prepared day has a "Next message" button. Real messages come by themselves.
+    replay = hasattr(day, "next_message")
+
+    app = FastAPI(title="CrisisFusion dashboard")
+    # Other websites open in the same browser must not be able to reach this server.
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
+    )
+    lock = threading.RLock()
+    app.state.plan = None  # the last plan that was shown
+    app.state.change = {"cause": "The dashboard was opened.", "lines": []}
+
+    @app.exception_handler(Refused)
+    def refused(request: Request, error: Refused):
+        return JSONResponse({"detail": str(error)}, status_code=409)
+
+    @app.exception_handler(NoPlan)
+    def no_plan(request: Request, error: NoPlan):
+        return JSONResponse({"detail": str(error)}, status_code=503)
+
+    @app.exception_handler(psycopg.OperationalError)
+    def database_down(request: Request, error: psycopg.OperationalError):
+        detail = "The database is not answering. Is Docker Desktop running?"
+        return JSONResponse({"detail": detail}, status_code=503)
+
+    def pairs(plan):
+        return {(s.boat_id, s.incident_id) for s in plan.suggestions}
+
+    def state(cause=None):
+        """Everything the page shows. cause: what was just done, if anything."""
+        plan, warnings, incidents = desk.plan(), desk.warnings(), day.incidents()
+        before, app.state.plan = app.state.plan, plan
+        if before and (cause or pairs(before) != pairs(plan)):
+            app.state.change = {
+                "cause": cause or "New information came in.",
+                "lines": describe_changes(before, plan, incidents),
+            }
+        unavailable, blocked = desk.unavailable(), desk.blocked()
+        return {
+            "now": day.now(),
+            "replay": {"number": day.shown, "count": len(day.messages)} if replay else None,
+            "saved": desk.records.saved,
+            "newest_message": day.newest_message(),
+            "incidents": incidents,
+            "questions": day.questions(),
+            "boats": [
+                b.model_dump()
+                | {
+                    "position": network.points[b.at],
+                    "available": b.boat_id not in unavailable,
+                }
+                for b in desk.boats
+            ],
+            "links": [
+                {
+                    "link_id": id,
+                    "ends": ends,
+                    "points": [network.points[name] for name in ends],
+                    "blocked": id in blocked,
+                }
+                for id, ends in network.links.items()
+            ],
+            "points": network.points,
+            "plan": asdict(plan) | {"version": plan.version},
+            "dispatches": [
+                asdict(d) | {"warning": warnings.get(d.number)} for d in desk.dispatches()
+            ],
+            "log": [asdict(d) for d in desk.log],
+            "last_change": app.state.change,
+        }
+
+    def change(action):
+        """One decision and the new picture. If anything fails, nothing is saved."""
+        with lock, desk.session(write=True):
+            return state(action().text)
+
+    @app.get("/api/state")
+    def show_state():
+        with lock, desk.session():
+            return state()
+
+    if replay:
+
+        @app.post("/api/next-message")
+        def next_message(body: Body):
+            """Play the next message. It can change the plan, never a dispatch."""
+            with lock:
+                try:
+                    day.next_message()
+                except ValueError as error:
+                    raise Refused(str(error)) from None
+                with desk.session():
+                    return state(f"{day.newest_message()['message_id']} arrived.")
+
+        @app.post("/api/start-over")
+        def start_over(body: Body):
+            """Go back to the beginning and forget every decision about this day."""
+            with lock:
+                desk.start_over()
+                with desk.session():
+                    return state("The day started over.")
+
+    @app.post("/api/approve")
+    def approve(body: Approve):
+        return change(lambda: desk.approve(**body.model_dump()))
+
+    @app.post("/api/reject")
+    def reject(body: Reject):
+        return change(lambda: desk.reject(**body.model_dump()))
+
+    @app.post("/api/block-route")
+    def block_route(body: BlockRoute):
+        return change(lambda: desk.block_route(**body.model_dump()))
+
+    @app.post("/api/undo-merge")
+    def undo_merge(body: UndoMerge):
+        return change(lambda: desk.undo_merge(**body.model_dump()))
+
+    @app.post("/api/answer")
+    def answer(body: Answer):
+        return change(lambda: desk.answer(**body.model_dump()))
+
+    @app.post("/api/undo")
+    def undo(body: Undo):
+        return change(lambda: desk.undo(**body.model_dump()))
+
+    if dashboard.is_dir():
+        app.mount("/", StaticFiles(directory=dashboard, html=True))
+    return app
+
+
+def serve(app):
+    print(f"\nOpen http://127.0.0.1:{PORT} in your browser. Press Ctrl+C here to stop.\n")
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="The CrisisFusion dashboard.")
+    parser.add_argument(
+        "--database", action="store_true", help="show the incidents in your main database"
+    )
+    if not parser.parse_args().database:
+        serve(create_app())
+        return
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    with ConnectionPool(
+        os.environ["DATABASE_URL"],
+        min_size=1,
+        timeout=5,
+        check=ConnectionPool.check_connection,
+    ) as pool:
+        day = DatabaseDay(pool)
+        serve(create_app(Desk(day, *simulated_boats(), records=day)))
+
+
+if __name__ == "__main__":
+    main()

@@ -2,6 +2,52 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: Start the demo with a double-click
+niranjan does not want to use PowerShell. "Start demo.bat" stays very small, and
+the work is in `windows/launch.py`, because Python can be tested without Windows.
+
+## 2026-12-31: Weeks 4 and 5 were built before their plan was approved
+niranjan asked for as much as possible to be finished overnight, to review the
+next day. The plan and its open guesses are in `docs/incidents-plan.md`. Nothing
+is merged until niranjan has reviewed it.
+
+## 2026-12-31: Same landmark and number is a question, not a merge
+Two families of 4 can live opposite one church. Something particular, such as a
+yellow house or an owner's name, must agree as well. This gives people more
+questions to answer, in exchange for fewer wrong merges.
+
+## 2026-12-31: No embedding model for matching
+BGE-M3 was tested and gave its highest scores to families who live beside the
+same landmark, which is the mistake to avoid. Numbers are in
+`docs/incidents-plan.md`. This differs from the 8-week plan, so niranjan decides.
+
+## 2026-12-31: Only a person can call a report false
+Software shows the contradiction and keeps the priority. One message saying "it is
+fake" could be wrong or hostile, and would hide a real emergency.
+
+## 2026-12-31: If messages disagree about a child, older or disabled person, say yes
+The label guide leaves such facts empty. Here the disagreement is shown, but the
+priority assumes help is needed, unless someone better placed says otherwise.
+
+## 2026-12-31: A merge points at the report it was based on
+Undoing it can then take out exactly what joined because of it. The database
+itself refuses a merge without a reason and evidence, and a report cannot change
+incident without one.
+
+## 2026-12-31: Work out the priority when someone looks
+Waiting time changes by itself, so a saved priority would go out of date. Merges,
+undos and people's decisions are saved.
+
+## 2026-12-31: A model's opinion never merges incidents
+It is shown beside the question for a person. A message could be written to trick
+a model into joining two families.
+
+## 2026-12-31: The location worker looks in the database, not in a queue
+It looks every 2 seconds for reports without a result, so nothing is lost if it
+stops, and no second queue is needed. A result belongs to one version of the
+rules and one map date. Better rules or a newer map add new results, and the old
+ones stay. Without a map it waits, because saving "not on the map" would be wrong.
+
 ## 2026-12-31: How the matcher chooses, beyond the approved plan
 The Week 3 plan sets the confidence levels. These smaller rules were chosen
 while building, from the practice messages and a few made-up phrases:
@@ -34,6 +80,31 @@ Every answer was marked right on the checking page, with no changes to the
 rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
 was a quick look and not a close reading. Say so wherever a score is reported,
 until the scoring answers have been read again slowly.
+
+## 2026-12-31: Decisions about boats are saved and never edited
+`boat_decisions` has one row for each decision, and undoing one adds a row. The
+database itself refuses an approval without a name or a second approval for the
+same boat. Boats stay in a file because they are invented. Not yet approved by
+niranjan.
+
+## 2026-12-31: The demo has a database of its own
+Original messages can never be deleted, so a demo in the main database would
+leave its invented messages there for good. "Start over" deletes only
+`crisisfusion_demo`.
+
+## 2026-12-31: Week 6 choices, built before niranjan's review
+niranjan asked for as much as possible to be built overnight, so the design in
+`docs/week6-plan.md` is not approved yet. The main choices:
+- OR-Tools settles one question at a time, most urgent priority first, so a less
+  urgent group can never take a boat from a more urgent one.
+- Only `Desk.approve` in `planner/desk.py` makes a dispatch. It needs a name and
+  the exact suggestion on the person's screen. New messages never move an
+  approved boat.
+- The map is drawn from a saved outline and the water links are invented, so the
+  dashboard works without internet or map services.
+- The built web page is kept in `web/built/`, so opening the dashboard needs only
+  Python. A test fails if it no longer matches its source.
+- The sample day needs no database, and its decisions are lost when it closes.
 
 ## 2026-12-30: Compare names by sound, using our own short rules
 Each name is rewritten by its sound, so "തകഴി" and "Thakazhy" match. Letters that

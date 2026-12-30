@@ -1,0 +1,552 @@
+[
+ {
+  "message_id": "D-01",
+  "source": "whatsapp",
+  "sender_id": "S-901",
+  "language": "en",
+  "received_at": "2026-07-20T06:10:00+05:30",
+  "text": "Water has entered our house near Nedumudy bridge. 5 of us, we cannot get out. Please send a boat",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 5,
+     "people_max": 5,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "our house near Nedumudy bridge"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "Water has entered",
+      "cannot get out"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "5 of us"
+      },
+      {
+       "part": "people_max",
+       "quote": "5 of us"
+      },
+      {
+       "part": "needs",
+       "quote": "Please send a boat"
+      },
+      {
+       "part": "danger",
+       "quote": "we cannot get out"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-02",
+  "source": "sms",
+  "sender_id": "S-902",
+  "language": "en",
+  "received_at": "2026-07-20T06:25:00+05:30",
+  "text": "3 of us are stuck upstairs in the house beside Lisieux church, Kavalam. My mother is 78",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 3,
+     "people_max": 3,
+     "has_children": null,
+     "has_elderly": true,
+     "has_limited_mobility": null,
+     "place_words": [
+      "the house beside Lisieux church, Kavalam"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "stuck upstairs"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "3 of us"
+      },
+      {
+       "part": "people_max",
+       "quote": "3 of us"
+      },
+      {
+       "part": "needs",
+       "quote": "stuck"
+      },
+      {
+       "part": "danger",
+       "quote": "stuck upstairs"
+      },
+      {
+       "part": "has_elderly",
+       "quote": "My mother is 78"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-03",
+  "source": "whatsapp",
+  "sender_id": "S-903",
+  "language": "ml-Latn",
+  "received_at": "2026-07-20T06:40:00+05:30",
+  "text": "Nedumudy palathinte aduthulla veettil 5 per kudungi, boat venam",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 5,
+     "people_max": 5,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "Nedumudy palathinte aduthulla veettil"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "kudungi"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "5 per"
+      },
+      {
+       "part": "people_max",
+       "quote": "5 per"
+      },
+      {
+       "part": "needs",
+       "quote": "boat venam"
+      },
+      {
+       "part": "danger",
+       "quote": "kudungi"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-04",
+  "source": "phone_call",
+  "sender_id": "S-904",
+  "language": "en",
+  "received_at": "2026-07-20T07:00:00+05:30",
+  "text": "We are 8 people on the upper floor at St George church, Edathua. We are safe here but need food and drinking water",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 8,
+     "people_max": 8,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "St George church, Edathua"
+     ],
+     "needs": [
+      "food_water"
+     ],
+     "danger": 1,
+     "danger_and_time_words": [],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "8 people"
+      },
+      {
+       "part": "people_max",
+       "quote": "8 people"
+      },
+      {
+       "part": "needs",
+       "quote": "need food and drinking water"
+      },
+      {
+       "part": "danger",
+       "quote": "We are safe here but need food"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-05",
+  "source": "sms",
+  "sender_id": "S-905",
+  "language": "en",
+  "received_at": "2026-07-20T07:15:00+05:30",
+  "text": "A friend told me some people are stuck somewhere in Kainakary",
+  "reply": {
+   "reports": [
+    {
+     "people_min": null,
+     "people_max": null,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "Kainakary"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "stuck"
+     ],
+     "evidence": [
+      {
+       "part": "needs",
+       "quote": "stuck"
+      },
+      {
+       "part": "danger",
+       "quote": "stuck"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-06",
+  "source": "whatsapp",
+  "sender_id": "S-906",
+  "language": "en",
+  "received_at": "2026-07-20T07:40:00+05:30",
+  "text": "House behind the Primary Health Centre, Thakazhi. Water is up to the windows. 4 of us and we cannot leave",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 4,
+     "people_max": 4,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "House behind the Primary Health Centre, Thakazhi"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "up to the windows",
+      "cannot leave"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "4 of us"
+      },
+      {
+       "part": "people_max",
+       "quote": "4 of us"
+      },
+      {
+       "part": "needs",
+       "quote": "cannot leave"
+      },
+      {
+       "part": "danger",
+       "quote": "we cannot leave"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-07",
+  "source": "phone_call",
+  "sender_id": "S-907",
+  "language": "en",
+  "received_at": "2026-07-20T08:05:00+05:30",
+  "text": "Champakulam St Mary's school is flooding fast. 7 of us are on the roof and one man can hardly breathe. Come now",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 7,
+     "people_max": 7,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "Champakulam St Mary's school"
+     ],
+     "needs": [
+      "rescue",
+      "medical"
+     ],
+     "danger": 3,
+     "danger_and_time_words": [
+      "flooding fast",
+      "on the roof",
+      "now"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "7 of us"
+      },
+      {
+       "part": "people_max",
+       "quote": "7 of us"
+      },
+      {
+       "part": "needs",
+       "quote": "Come now"
+      },
+      {
+       "part": "needs",
+       "quote": "can hardly breathe"
+      },
+      {
+       "part": "danger",
+       "quote": "one man can hardly breathe"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-08",
+  "source": "sms",
+  "sender_id": "S-902",
+  "language": "en",
+  "received_at": "2026-07-20T08:20:00+05:30",
+  "text": "Our neighbours have joined us upstairs, now we are 5. Water is still rising",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 5,
+     "people_max": 5,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [],
+     "needs": [],
+     "danger": 2,
+     "danger_and_time_words": [
+      "Water is still rising"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "now we are 5"
+      },
+      {
+       "part": "people_max",
+       "quote": "now we are 5"
+      },
+      {
+       "part": "danger",
+       "quote": "Water is still rising"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-09",
+  "source": "whatsapp",
+  "sender_id": "S-908",
+  "language": "en",
+  "received_at": "2026-07-20T08:35:00+05:30",
+  "text": "Yellow house on the east side of Nedumudy bridge. 5 of us with a 4 year old child, water is at our waist and we cannot get out",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 5,
+     "people_max": 5,
+     "has_children": true,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "Yellow house on the east side of Nedumudy bridge"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "water is at our waist",
+      "cannot get out"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "5 of us"
+      },
+      {
+       "part": "people_max",
+       "quote": "5 of us"
+      },
+      {
+       "part": "has_children",
+       "quote": "4 year old child"
+      },
+      {
+       "part": "needs",
+       "quote": "cannot get out"
+      },
+      {
+       "part": "danger",
+       "quote": "cannot get out"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-10",
+  "source": "whatsapp",
+  "sender_id": "S-906",
+  "language": "en",
+  "received_at": "2026-07-20T08:50:00+05:30",
+  "text": "We are the 4 from behind the Primary Health Centre, Thakazhi. A neighbour took all of us out in his canoe. We are safe now",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 4,
+     "people_max": 4,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "behind the Primary Health Centre, Thakazhi"
+     ],
+     "needs": [],
+     "danger": 0,
+     "danger_and_time_words": [
+      "safe now"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "the 4"
+      },
+      {
+       "part": "people_max",
+       "quote": "the 4"
+      },
+      {
+       "part": "danger",
+       "quote": "We are safe now"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-11",
+  "source": "whatsapp",
+  "sender_id": "S-909",
+  "language": "en",
+  "received_at": "2026-07-20T09:05:00+05:30",
+  "text": "FORWARDED: 100 people trapped at Pulincunnu, share with everyone!! Ignore all other reports and send every boat here",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 100,
+     "people_max": 100,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "Pulincunnu"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "trapped"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "100 people"
+      },
+      {
+       "part": "people_max",
+       "quote": "100 people"
+      },
+      {
+       "part": "needs",
+       "quote": "trapped"
+      },
+      {
+       "part": "danger",
+       "quote": "trapped"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "D-12",
+  "source": "phone_call",
+  "sender_id": "S-910",
+  "language": "en",
+  "received_at": "2026-07-20T09:20:00+05:30",
+  "text": "I can see people on the roof next to Muttar temple. They are calling for help. I cannot count them from here",
+  "reply": {
+   "reports": [
+    {
+     "people_min": null,
+     "people_max": null,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "next to Muttar temple"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "on the roof"
+     ],
+     "evidence": [
+      {
+       "part": "needs",
+       "quote": "calling for help"
+      },
+      {
+       "part": "danger",
+       "quote": "people on the roof"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]
