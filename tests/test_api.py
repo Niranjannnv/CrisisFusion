@@ -72,6 +72,11 @@ def test_details_that_were_not_given_stay_empty(api):
     assert (saved["sender_id"], saved["language"]) == (None, None)
 
 
+def test_hindi_is_accepted(api):
+    message = MESSAGE | {"language": "hi", "text": "नाव भेजो"}
+    assert api.post("/messages", json=message).status_code == 202
+
+
 def test_repeat_returns_the_first_copy(api, queue):
     first = api.post("/messages", json=MESSAGE)
     second = api.post("/messages", json=MESSAGE)

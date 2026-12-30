@@ -4,8 +4,9 @@ CrisisFusion turns many messy flood messages into a checked list of incidents
 and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
-**Status:** the message API saves messages and puts them on the queue. Nothing
-extracts facts from them yet.
+**Status:** the message API saves and queues messages, and the extraction worker
+checks and stores the facts. The worker uses saved example replies for now, so
+nothing calls Claude and running it is free.
 
 ## Start the database and queue
 
@@ -54,6 +55,21 @@ With the database and queue running, the tables created and `.venv` switched on:
 | `GET /status` | Count messages at each stage |
 
 It accepts connections only from your own computer and has no login.
+
+## Run the extraction worker
+
+Leave the API running, open a second terminal in this folder and switch on
+`.venv` there too:
+
+1. Start it:
+   `python -m workers.extraction --saved-replies data/dev/saved_replies.json`
+2. On the API page, send a message whose text is copied from
+   `data/dev/saved_replies.json`.
+3. Look it up with `GET /messages/{id}` to see the facts.
+4. Stop the worker with Ctrl+C.
+
+The last message in that file has a made-up people count on purpose, so it is
+refused and goes to review. So does any text that is not in the file.
 
 ## Folders
 

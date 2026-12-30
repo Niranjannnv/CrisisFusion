@@ -126,6 +126,11 @@ def test_bad_messages_are_refused(db, changes):
         add_message(db, **changes)
 
 
+@pytest.mark.parametrize("language", ["en", "ml", "ml-Latn", "hi", "mixed", None])
+def test_known_languages_are_accepted(db, language):
+    add_message(db, language=language)
+
+
 def test_same_id_from_same_source_is_refused(db):
     add_message(db)
     with pytest.raises(errors.UniqueViolation):
