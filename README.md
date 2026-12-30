@@ -97,6 +97,29 @@ Find its `review_id` with `GET /review`, then send one of these to
 - **Nothing to extract:**
   `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 
+## Open the dashboard
+
+This needs Python only: no Docker, database or internet. In PowerShell, from this
+folder:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m planner.server
+```
+
+The first line is needed only once. Leave the window open and go to
+<http://127.0.0.1:8010>. Press Ctrl+C in the window to stop.
+
+1. Type your name at the top right. Every decision needs one.
+2. Press **Next message** until 08:05. The urgent message D-07 takes Boat 2 from
+   another group.
+3. Press **Approve** or **Reject** beside a suggested boat. Nothing is really sent.
+4. At 08:35, open DAY-1 and press **Undo merge of D-09**.
+5. Under the map, mark a water route as blocked and watch the plan change.
+
+It shows an invented morning, not messages from the database, and forgets your
+decisions when it stops.
+
 ## Folders
 
 | Folder | Holds |
@@ -104,7 +127,7 @@ Find its `review_id` with `GET /review`, then send one of these to
 | `api/` | FastAPI routes |
 | `common/` | Code shared by the API and the workers |
 | `workers/` | Extraction, location, matching, verification and speech to text |
-| `planner/` | Priority rules and boat planning |
+| `planner/` | Boat planning, approvals and the dashboard's server |
 | `web/` | Dashboard |
 | `db/` | Database image, first-time setup and table changes (`db/migrations/`) |
 | `data/dev/` | Development messages and labels |

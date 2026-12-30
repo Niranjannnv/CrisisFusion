@@ -23,6 +23,21 @@ rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
 was a quick look and not a close reading. Say so wherever a score is reported,
 until the scoring answers have been read again slowly.
 
+## 2026-12-31: Week 6 choices, built before niranjan's review
+niranjan asked for as much as possible to be built overnight, so the design in
+`docs/week6-plan.md` is not approved yet. The main choices:
+- OR-Tools settles one question at a time, most urgent priority first, so a less
+  urgent group can never take a boat from a more urgent one.
+- Only `Desk.approve` in `planner/desk.py` makes a dispatch. It needs a name and
+  the exact suggestion on the person's screen. New messages never move an
+  approved boat.
+- The map is drawn from a saved outline and the water links are invented, so the
+  dashboard works without internet or map services.
+- The built web page is kept in `web/built/`, so opening the dashboard needs only
+  Python. A test fails if it no longer matches its source.
+- It runs apart from the message API, with no database, until Weeks 4 and 5 can
+  supply real incidents. Decisions are lost when it closes.
+
 ## 2026-12-30: Compare names by sound, using our own short rules
 Each name is rewritten by its sound, so "തകഴി" and "Thakazhy" match. Letters that
 people swap when typing, such as t and d or p and b, become one letter. This
