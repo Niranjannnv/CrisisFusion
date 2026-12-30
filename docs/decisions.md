@@ -2,6 +2,37 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: Weeks 4 and 5 were built before their plan was approved
+niranjan asked for as much as possible to be finished overnight, to review the
+next day. The plan and its open guesses are in `docs/incidents-plan.md`. Nothing
+is merged until niranjan has reviewed it.
+
+## 2026-12-31: Same landmark and number is a question, not a merge
+Two families of 4 can live opposite one church. Something particular, such as a
+yellow house or an owner's name, must agree as well. This gives people more
+questions to answer, in exchange for fewer wrong merges.
+
+## 2026-12-31: Only a person can call a report false
+Software shows the contradiction and keeps the priority. One message saying "it is
+fake" could be wrong or hostile, and would hide a real emergency.
+
+## 2026-12-31: If messages disagree about a child, older or disabled person, say yes
+The label guide leaves such facts empty. Here the disagreement is shown, but the
+priority assumes help is needed, unless someone better placed says otherwise.
+
+## 2026-12-31: A merge points at the report it was based on
+Undoing it can then take out exactly what joined because of it. The database
+itself refuses a merge without a reason and evidence, and a report cannot change
+incident without one.
+
+## 2026-12-31: Work out the priority when someone looks
+Waiting time changes by itself, so a saved priority would go out of date. Merges,
+undos and people's decisions are saved.
+
+## 2026-12-31: A model's opinion never merges incidents
+It is shown beside the question for a person. A message could be written to trick
+a model into joining two families.
+
 ## 2026-12-31: The location worker looks in the database, not in a queue
 It looks every 2 seconds for reports without a result, so nothing is lost if it
 stops, and no second queue is needed. A result belongs to one version of the
