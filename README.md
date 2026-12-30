@@ -4,7 +4,8 @@ CrisisFusion turns many messy flood messages into a checked list of incidents
 and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
-**Status:** starting structure only. No features are built yet.
+**Status:** the database tables for message intake and fact extraction are in
+place. Nothing sends or reads messages yet.
 
 ## Start the database and queue
 
@@ -22,6 +23,21 @@ permanently deletes the local database and queue.
 The database password is set the first time it starts. Changing it in `.env`
 later does not change the existing database.
 
+## Create the tables and run the tests
+
+You need Python installed (tested with 3.13), and the database running. In a
+terminal, from this folder:
+
+1. Make a private space for Python packages: `python3 -m venv .venv`
+2. Switch it on: `source .venv/bin/activate`
+   (Windows PowerShell: `.venv\Scripts\Activate.ps1`)
+3. Install the packages: `pip install -r requirements.txt`
+4. Create or update the tables: `alembic upgrade head`
+5. Run the tests: `python -m pytest`
+
+The tests create and remove their own database, called `crisisfusion_test`, so
+they do not touch your data.
+
 ## Folders
 
 | Folder | Holds |
@@ -30,7 +46,7 @@ later does not change the existing database.
 | `workers/` | Extraction, location, matching, verification and speech to text |
 | `planner/` | Priority rules and boat planning |
 | `web/` | Dashboard |
-| `db/` | Database image and first-time setup |
+| `db/` | Database image, first-time setup and table changes (`db/migrations/`) |
 | `data/dev/` | Development messages and labels |
 | `eval/` | Scoring scripts and results |
 | `tests/` | Automated tests |

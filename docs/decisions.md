@@ -2,6 +2,21 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-30: The database blocks changes to original messages
+niranjan approved the Week 2 intake and extraction plan. Editing or deleting
+rows in `messages`, `extraction_attempts`, `extractions` or `extracted_reports`
+is refused by the database, not only by our code. This stops mistakes. Someone
+with the database password could still switch the rule off or drop a table.
+
+## 2026-12-30: Extraction stores danger, not urgency
+One message can show how dangerous things are (0 to 3). Whether an incident is
+urgent also depends on time and other messages, so the Week 5 rules decide it.
+
+## 2026-12-30: Change tables with Alembic
+Each table change is a numbered file in `db/migrations/versions/`, so every copy
+of the database can be brought up to date the same way. The first change cannot
+be undone, because that would delete the original messages.
+
 ## 2026-12-30: Follow the 8-week plan dated 27 December 2026
 niranjan chose this PDF over the longer online plan. It means 50 incidents and
 300 messages, React for the dashboard, and a week for verification. Rules from
