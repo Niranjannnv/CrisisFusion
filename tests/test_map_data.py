@@ -46,6 +46,8 @@ def any_size(monkeypatch):
         ({"name": "Main Road", "bridge": "yes", "bridge:name": "Moncompu"}, "bridge"),
         ({"name": "പുളിങ്കുന്ന് പാലം", "bridge": "yes"}, "bridge"),
         ({"name": "Thanneermukkom Bund", "waterway": "dam"}, "dam"),
+        ({"name": "Cherthala Karthyayani Temple", "landuse": "religious"}, "temple"),
+        ({"name": "Parish hall", "landuse": "religious"}, None),
         ({"name": "City Bank", "amenity": "bank"}, None),
     ],
 )

@@ -34,6 +34,7 @@ area(3603743889)->.district;
   nwr(area.district)[name][place];
   nwr(area.district)[name][amenity];
   nwr(area.district)[name][building];
+  nwr(area.district)[name][landuse=religious];
   nwr(area.district)[name][man_made=bridge];
   nwr(area.district)[name][bridge];
   nwr(area.district)["bridge:name"];
@@ -149,6 +150,9 @@ def type_of(tags, names):
             return types[tags[tag]]
     if tags.get("bridge"):
         return "bridge" if type_from_name(names) == "bridge" else None
+    # The grounds of a temple or church. Some places are only mapped this way.
+    if tags.get("landuse") == "religious":
+        return type_from_name(names)
     # A shop, office or bank keeps its own type even if its name says "market".
     if tags.get("building") and not {"amenity", "shop", "office"} & tags.keys():
         return type_from_name(names)
