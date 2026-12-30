@@ -2,6 +2,12 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-30: The database, not the queue, records what is left to do
+Redis only carries message IDs. If it is down, the message is still saved, and
+the API checks every minute for jobs to queue. A job still waiting after 10
+minutes is queued again, so an ID can appear twice. Workers must therefore check
+that a job is still waiting before starting it.
+
 ## 2026-12-30: The database blocks changes to original messages
 niranjan approved the Week 2 intake and extraction plan. Editing or deleting
 rows in `messages`, `extraction_attempts`, `extractions` or `extracted_reports`

@@ -4,8 +4,8 @@ CrisisFusion turns many messy flood messages into a checked list of incidents
 and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
-**Status:** the database tables for message intake and fact extraction are in
-place. Nothing sends or reads messages yet.
+**Status:** the message API saves messages and puts them on the queue. Nothing
+extracts facts from them yet.
 
 ## Start the database and queue
 
@@ -38,11 +38,29 @@ terminal, from this folder:
 The tests create and remove their own database, called `crisisfusion_test`, so
 they do not touch your data.
 
+## Run the message API
+
+With the database and queue running, the tables created and `.venv` switched on:
+
+1. Start it: `uvicorn --factory api.main:start`
+2. Open <http://127.0.0.1:8000/docs> in a browser. Each action has a
+   "Try it out" button.
+3. Stop it with Ctrl+C.
+
+| Action | What it does |
+| --- | --- |
+| `POST /messages` | Save a text message and queue it |
+| `GET /messages/{id}` | Show the original, its job status and its facts |
+| `GET /status` | Count messages at each stage |
+
+It accepts connections only from your own computer and has no login.
+
 ## Folders
 
 | Folder | Holds |
 | --- | --- |
 | `api/` | FastAPI routes |
+| `common/` | Code shared by the API and the workers |
 | `workers/` | Extraction, location, matching, verification and speech to text |
 | `planner/` | Priority rules and boat planning |
 | `web/` | Dashboard |
