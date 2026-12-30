@@ -1,0 +1,3 @@
+# Only for the voice worker (python -m workers.transcription).
+av==19.1.0
+faster-whisper==1.2.1

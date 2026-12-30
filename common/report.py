@@ -59,12 +59,13 @@ class Report:
 
 SELECT = """
     SELECT r.id, e.message_id, m.external_id, m.source, m.sender_id, m.received_at,
-           m.body AS text, r.people_min, r.people_max, r.has_children, r.has_elderly,
+           t.text, r.people_min, r.people_max, r.has_children, r.has_elderly,
            r.has_limited_mobility, r.place_words, r.needs, r.danger, r.evidence,
            coalesce(l.places, '[]') AS places
     FROM extracted_reports r
     JOIN extractions e ON e.id = r.extraction_id
     JOIN messages m ON m.id = e.message_id
+    JOIN message_texts t ON t.message_id = m.id
     LEFT JOIN LATERAL (
         SELECT (SELECT jsonb_agg(jsonb_build_object(
                     'osm_id', osm_id, 'name', name, 'type', type,

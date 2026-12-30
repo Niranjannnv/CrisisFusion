@@ -6,6 +6,20 @@ Important choices and the reasons for them, newest first.
 niranjan does not want to use PowerShell. "Start demo.bat" stays very small, and
 the work is in `windows/launch.py`, because Python can be tested without Windows.
 
+## 2026-12-31: A person checks every voice note before facts are taken from it
+The speech model's drafts changed facts in testing, such as "no boat needed". The
+draft is kept beside the person's version, and only the person's words go on. This
+makes voice notes slower, so niranjan decides. See `docs/voice-plan.md`.
+
+## 2026-12-31: Voice notes use a free Malayalam version of Whisper
+`adalat-ai/ct2-whisper-medium-ml-rmft` made the fewest letter errors of three
+models on a small test with computer voices. It runs on this computer. Real
+voices have not been tested.
+
+## 2026-12-31: Recordings are files named after their contents
+The database keeps the name. A different recording gets a different name, so it
+can never replace an original, and a damaged file is noticed.
+
 ## 2026-12-31: Weeks 4 and 5 were built before their plan was approved
 niranjan asked for as much as possible to be finished overnight, to review the
 next day. The plan and its open guesses are in `docs/incidents-plan.md`. Nothing

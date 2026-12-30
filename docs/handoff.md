@@ -28,6 +28,7 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Contradictions, verdict and priority. Built overnight, not yet reviewed | `common/verification.py`, `common/priority.py` |
 | Incident pages in the API | `api/incidents.py` |
 | Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
+| Voice notes: recording, draft by a free speech model, check by a person. Not yet reviewed | `api/voice.py`, `workers/transcription.py`, `docs/voice-plan.md` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 
 After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. Also raise `RULES_VERSION` in `workers/matcher.py`, so that new results are saved beside the old ones. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
@@ -145,7 +146,7 @@ Priority is 4 if false, closed or danger 0; 1 for U1; 2 for U2 or U3; 3 for dang
 
 **Week 6: boat planning and dashboard.** Built before niranjan's review, and connected to the real incidents, priorities and saved approvals. `python -m planner.demo` runs the whole system in one window without paid calls. `docs/week6-plan.md` has the design, the guesses to check and what is still missing. No boat is ever sent without a person's approval.
 
-**Week 7: voice, load and failures.** Add Malayalam voice notes with an open speech model such as Whisper or AI4Bharat's. Send 10,000 messages using saved replies. The plan also tests a smaller batch with the real API, which costs money, so ask first. Stop services during processing and confirm that no message is lost or counted twice. Done when recovery tests pass.
+**Week 7: voice, load and failures.** Voice notes are built and wait for niranjan's review; see `docs/voice-plan.md`. From the plan: add Malayalam voice notes with an open speech model such as Whisper or AI4Bharat's. Send 10,000 messages using saved replies. The plan also tests a smaller batch with the real API, which costs money, so ask first. Stop services during processing and confirm that no message is lost or counted twice. Done when recovery tests pass.
 
 **Week 8: evaluation and presentation.** Run the locked test set once. Compare with a single-prompt Claude version (this also costs money, so ask first). Write the README, architecture diagram and limitations, and record a 3-minute demo. Done when another person can run the project from the instructions.
 

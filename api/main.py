@@ -22,6 +22,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from api.incidents import router as incident_routes
 from api.text import Text
+from api.voice import router as voice_routes
 from common import queue as job_queue
 from common.extractions import save_reports
 from common.reply_format import FORMAT_VERSION, BadReply, PersonReport, check_reports
@@ -50,6 +51,13 @@ class Decision(BaseModel):
 class FillIn(Decision):
     outcome: Literal["filled_in"]
     reports: Annotated[list[PersonReport], Field(min_length=1)]
+
+
+class HeardWords(Decision):
+    """What a person heard in a voice note. The facts are taken from these words."""
+
+    outcome: Literal["heard"]
+    text: Annotated[Text, Field(max_length=4000)]
 
 
 class TryAgain(Decision):
@@ -93,6 +101,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
 
     app = FastAPI(title="CrisisFusion message API", lifespan=lifespan)
     app.include_router(incident_routes)
+    app.include_router(voice_routes)
 
     @app.exception_handler(RequestValidationError)
     def bad_request(request: Request, error: RequestValidationError):
@@ -139,7 +148,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             id, body, status = db.execute(
                 """
                 SELECT m.id, m.body, j.status
-                FROM messages m JOIN extraction_jobs j ON j.message_id = m.id
+                FROM messages m LEFT JOIN extraction_jobs j ON j.message_id = m.id
                 WHERE m.source = %s AND m.external_id = %s
                 """,
                 [message.source, message.message_id],
@@ -158,8 +167,21 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             message = rows.execute(
                 """
                 SELECT m.id, m.external_id AS message_id, m.source, m.sender_id, m.language,
-                       m.body AS text, m.received_at, m.saved_at, j.status, j.tries
-                FROM messages m JOIN extraction_jobs j ON j.message_id = m.id
+                       t.text, m.received_at, m.saved_at,
+                       m.audio_path IS NOT NULL AS has_recording,
+                       -- A recording has no extraction job until a person has checked it.
+                       coalesce(j.status, CASE WHEN v.status = 'done' THEN 'in_review'
+                                          WHEN v.status IS NOT NULL THEN 'transcribing'
+                                     END) AS status,
+                       coalesce(j.tries, v.tries) AS tries,
+                       (SELECT jsonb_agg(jsonb_build_object(
+                            'made_by', made_by, 'model', model, 'person', person,
+                            'text', text, 'warning', warning, 'created_at', created_at)
+                        ORDER BY id) FROM transcripts WHERE message_id = m.id) AS transcripts
+                FROM messages m
+                JOIN message_texts t ON t.message_id = m.id
+                LEFT JOIN extraction_jobs j ON j.message_id = m.id
+                LEFT JOIN transcription_jobs v ON v.message_id = m.id
                 WHERE m.id = %s
                 """,
                 [id],
@@ -206,10 +228,20 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
     @app.get("/status")
     def count_messages():
         """Count messages by where they are in the process."""
-        counts = dict.fromkeys(["waiting", "working", "extracted", "in_review"], 0)
+        counts = dict.fromkeys(["transcribing", "waiting", "working", "extracted", "in_review"], 0)
         with app.state.pool.connection() as db:
             counts |= dict(
-                db.execute("SELECT status, count(*) FROM extraction_jobs GROUP BY status")
+                db.execute(
+                    """
+                    SELECT status, count(*) FROM (
+                        SELECT status FROM extraction_jobs
+                        UNION ALL
+                        SELECT CASE status WHEN 'done' THEN 'in_review' ELSE 'transcribing' END
+                        FROM transcription_jobs v WHERE NOT EXISTS (
+                            SELECT FROM extraction_jobs WHERE message_id = v.message_id)
+                    ) s GROUP BY status
+                    """
+                )
             )
             saved = db.execute("SELECT count(*) FROM messages").fetchone()[0]
         return {"saved": saved} | counts
@@ -221,11 +253,18 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             return rows.execute(
                 """
                 SELECT r.id AS review_id, m.id, m.external_id AS message_id, m.source,
-                       m.language, m.body AS text, m.received_at, r.reason, r.details,
+                       m.language, t.text, m.received_at, r.reason, r.details,
                        r.created_at AS in_review_since,
                        (SELECT raw_reply FROM extraction_attempts a
-                        WHERE a.message_id = m.id ORDER BY a.id DESC LIMIT 1) AS last_reply
+                        WHERE a.message_id = m.id ORDER BY a.id DESC LIMIT 1) AS last_reply,
+                       -- For a voice note nobody has checked: what the model heard.
+                       CASE WHEN t.text IS NULL THEN
+                            (SELECT text FROM transcripts WHERE message_id = m.id
+                             ORDER BY id DESC LIMIT 1) END AS draft_transcript,
+                       CASE WHEN m.audio_path IS NOT NULL
+                            THEN format('/messages/%%s/recording', m.id) END AS recording
                 FROM review_items r JOIN messages m ON m.id = r.message_id
+                JOIN message_texts t ON t.message_id = m.id
                 WHERE r.outcome IS NULL ORDER BY r.id LIMIT %s
                 """,
                 [limit],
@@ -235,7 +274,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
     def resolve_review_item(
         review_id: Annotated[int, Field(ge=1, lt=2**63)],
         decision: Annotated[
-            FillIn | TryAgain | NothingToExtract, Field(discriminator="outcome")
+            FillIn | HeardWords | TryAgain | NothingToExtract, Field(discriminator="outcome")
         ],
     ):
         """Record what a person decided about one message."""
@@ -243,21 +282,25 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             with db.transaction():
                 item = db.execute(
                     """
-                    SELECT r.message_id, r.outcome, m.body
-                    FROM review_items r JOIN messages m ON m.id = r.message_id
+                    SELECT r.message_id, r.outcome, t.text
+                    FROM review_items r JOIN message_texts t ON t.message_id = r.message_id
                     WHERE r.id = %s FOR UPDATE OF r
                     """,
                     [review_id],
                 ).fetchone()
                 if not item:
                     raise HTTPException(404, "There is no review item with this id.")
-                message_id, earlier_outcome, body = item
+                message_id, earlier_outcome, text = item
                 if earlier_outcome:
                     raise HTTPException(409, f"Already resolved as {earlier_outcome}.")
+                if decision.outcome == "heard" and text is not None:
+                    raise HTTPException(409, "The words of this message are already known.")
+                if decision.outcome == "filled_in" and text is None:
+                    raise HTTPException(409, 'Send what the recording says first, as "heard".')
 
                 reports = decision.reports if decision.outcome == "filled_in" else []
                 try:
-                    check_reports(reports, body, evidence_needed=False)
+                    check_reports(reports, text or "", evidence_needed=False)
                 except BadReply as error:
                     raise HTTPException(422, str(error)) from None
 
@@ -266,7 +309,22 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                     " resolved_at = now(), note = %s WHERE id = %s",
                     [decision.outcome, decision.resolved_by, decision.note, review_id],
                 )
-                if decision.outcome == "try_again":
+                if decision.outcome == "heard":
+                    status = "waiting"
+                    db.execute(
+                        "INSERT INTO transcripts (message_id, made_by, person, text)"
+                        " VALUES (%s, 'person', %s, %s)",
+                        [message_id, decision.resolved_by, decision.text],
+                    )
+                    db.execute("INSERT INTO extraction_jobs (message_id) VALUES (%s)", [message_id])
+                elif decision.outcome == "try_again" and text is None:
+                    status = "transcribing"
+                    db.execute(
+                        "UPDATE transcription_jobs SET status = 'waiting', tries = 0,"
+                        " next_try_at = now() WHERE message_id = %s",
+                        [message_id],
+                    )
+                elif decision.outcome == "try_again":
                     status = "waiting"
                     db.execute(
                         "UPDATE extraction_jobs SET status = 'waiting', tries = 0,"
@@ -282,7 +340,9 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                     ).fetchone()[0]
                     save_reports(db, extraction_id, reports)
                     db.execute(
-                        "UPDATE extraction_jobs SET status = 'extracted' WHERE message_id = %s",
+                        # A voice note with nothing to extract has no job yet.
+                        "INSERT INTO extraction_jobs (message_id, status) VALUES (%s, 'extracted')"
+                        " ON CONFLICT (message_id) DO UPDATE SET status = 'extracted'",
                         [message_id],
                     )
             if status == "waiting":

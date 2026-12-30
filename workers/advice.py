@@ -29,13 +29,15 @@ log = logging.getLogger("advice")
 # The message that arrived first comes first.
 OPEN_QUESTIONS = """
     SELECT q.id,
-           CASE WHEN m.received_at <= n.received_at THEN m.body ELSE n.body END,
-           CASE WHEN m.received_at <= n.received_at THEN n.body ELSE m.body END
+           CASE WHEN m.received_at <= n.received_at THEN mt.text ELSE nt.text END,
+           CASE WHEN m.received_at <= n.received_at THEN nt.text ELSE mt.text END
     FROM match_questions q
     JOIN extracted_reports ra ON ra.id = q.report_id
     JOIN extractions ea ON ea.id = ra.extraction_id JOIN messages m ON m.id = ea.message_id
+    JOIN message_texts mt ON mt.message_id = m.id
     JOIN extracted_reports rb ON rb.id = q.other_id
     JOIN extractions eb ON eb.id = rb.extraction_id JOIN messages n ON n.id = eb.message_id
+    JOIN message_texts nt ON nt.message_id = n.id
     WHERE q.answer IS NULL AND NOT EXISTS (
         SELECT FROM match_advice WHERE question_id = q.id AND model = %s AND prompt_version = %s)
     ORDER BY q.id

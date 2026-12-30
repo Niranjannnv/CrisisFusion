@@ -20,11 +20,11 @@ def _denying_messages(db, reports):
     found = _rows(
         db,
         """
-        SELECT m.external_id AS message_id, m.body AS text, m.received_at
-        FROM messages m
+        SELECT m.external_id AS message_id, t.text, m.received_at
+        FROM messages m JOIN message_texts t ON t.message_id = m.id
         JOIN LATERAL (SELECT id FROM extractions WHERE message_id = m.id
                       ORDER BY made_by = 'person' DESC, id DESC LIMIT 1) e ON true
-        WHERE m.received_at BETWEEN %s AND %s AND m.body IS NOT NULL
+        WHERE m.received_at BETWEEN %s AND %s AND t.text IS NOT NULL
           AND NOT EXISTS (SELECT FROM extracted_reports WHERE extraction_id = e.id)
         ORDER BY m.received_at, m.id
         """,
