@@ -2,7 +2,7 @@
 
 Written on 30 December 2026, for continuing in Claude Code on a computer. Read `CLAUDE.md` and `docs/decisions.md` too. Update this file whenever a step is finished.
 
-**Next step: Week 3, step 4, the worker that saves the matcher's results.**
+**Next step: Week 3, step 5, the report. It needs the true places from step 2 first.**
 
 ## Rules that matter most now
 
@@ -23,9 +23,10 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Extraction accuracy report. Never run with Claude, so there is no score yet | `eval/extraction_accuracy.py` |
 | 100 invented messages with checked facts, including place words | `data/dev/field_labels.jsonl` |
 | Map download, map file and `places` table | `workers/map_data.py`, `data/map/` |
+| Location worker, which saves the places for each report | `workers/location.py` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 
-After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
+After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. Also raise `RULES_VERSION` in `workers/matcher.py`, so that new results are saved beside the old ones. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
 
 The 100 answers had one quick check, not a close reading. Say so beside any score.
 
@@ -48,8 +49,8 @@ docker compose up -d --build --wait
 | 2 | True places, checked by niranjan | Being checked on a page outside this repository |
 | 3a | Sound spelling and word lists: `common/sounds.py`, `common/place_words.py` | Done |
 | 3b | Matcher: candidates and confidence: `workers/matcher.py`, table `place_names` | Done |
-| 4 | Worker that saves results for each message | **Next** |
-| 5 | Report with the top-three score | To do, needs step 2 |
+| 4 | Worker that saves results for each message: `workers/location.py` | Done |
+| 5 | Report with the top-three score | **Next**, waiting for step 2 |
 
 **Step 2 needs no work here.** When niranjan finishes the page, the answers arrive as a pull request that adds `data/dev/true_places.jsonl`. Do not fill in true places from the matcher's own output, because that would be marking its own homework.
 
@@ -108,7 +109,7 @@ Use the checked place words in `data/dev/field_labels.jsonl`, so this measures m
 - Show counts beside percentages: true place in the top three, true place first, right village only, vague messages left empty, landmark missing from the map (counts as a miss), and results by language and confidence level.
 - Write the limits beside the score: the sample is small, whoever built the matcher may have seen the scoring messages, and the place words had only a quick check.
 
-The four messages in `data/dev/saved_replies.json` have only vague places. Add a few invented ones with named places to try the whole path from message to map.
+Three invented messages in `data/dev/saved_replies.json` name real landmarks, to try the whole path from message to map.
 
 ## Label rules the matcher needs
 

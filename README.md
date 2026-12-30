@@ -5,7 +5,7 @@ and a suggested boat plan. A person must approve every dispatch. It uses
 invented messages, some recorded by volunteers, and simulated boats only.
 
 **Status:** the message API saves and queues messages, and the extraction worker
-checks and stores the facts. A person can resolve anything it could not extract.
+checks and stores the facts. The location worker finds possible places on a map. A person can resolve anything it could not extract.
 The worker uses saved example replies for now, so nothing calls Claude and
 running it is free.
 
@@ -79,6 +79,18 @@ To use Claude, put your key in `.env` as `ANTHROPIC_API_KEY`, with a low monthly
 spending limit set in the [Claude Console](https://platform.claude.com). Then run
 `python -m workers.extraction`. Every message now costs a little money. If the key
 is wrong or the limit is reached, the worker pauses and no message is lost.
+
+## Find the places
+
+The location worker looks up the place words of every saved report on the free
+district map. It never calls Claude.
+
+1. Load the map once: `python -m workers.map_data load`
+2. Start the worker in its own terminal: `python -m workers.location`
+3. Look a message up with `GET /messages/{id}`. Each report now has a `location`
+   with up to three possible places, or a note saying why there are none.
+
+Three messages in `data/dev/saved_replies.json` name real landmarks.
 
 ## Measure accuracy
 

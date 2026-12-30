@@ -226,6 +226,6 @@ def test_every_message_ends_as_extracted_or_in_review(live_db, make_worker):
         add_message(live_db, text, number)
     worker = make_worker(asker=SavedReplies(SAVED_FILE))
     results = [worker.run_once() for _ in texts]
-    assert results == ["extracted"] * 3 + ["in_review"] * 2
-    assert count(live_db, "extracted_reports") == 3
+    assert results == ["extracted"] * 6 + ["in_review"] * 2
+    assert count(live_db, "extracted_reports") == 6
     assert "family of four" in review(live_db)[1]

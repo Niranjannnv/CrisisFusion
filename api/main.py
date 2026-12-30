@@ -165,7 +165,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
 
     @app.get("/messages/{id}")
     def show_message(id: Annotated[int, Field(ge=1, lt=2**63)]):
-        """Show the original, its job status and its facts, if there are any."""
+        """Show the original, its job status, and any facts and possible places."""
         with app.state.pool.connection() as db, db.cursor(row_factory=dict_row) as rows:
             message = rows.execute(
                 """
@@ -192,8 +192,24 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                     """
                     SELECT people_min, people_max, has_children, has_elderly,
                            has_limited_mobility, place_words, needs, danger,
-                           danger_and_time_words, evidence
-                    FROM extracted_reports WHERE extraction_id = %s ORDER BY position
+                           danger_and_time_words, evidence, l.location
+                    FROM extracted_reports r LEFT JOIN LATERAL (
+                        -- The newest result. Null means it was not looked up yet.
+                        SELECT jsonb_build_object(
+                            'note', note, 'rules_version', rules_version, 'map_date', map_date,
+                            'candidates', coalesce((
+                                SELECT jsonb_agg(jsonb_build_object(
+                                    'osm_id', osm_id, 'name', name, 'type', type,
+                                    'lat', ST_Y(point::geometry), 'lon', ST_X(point::geometry),
+                                    'circle_metres', circle_metres,
+                                    'confidence', confidence, 'reason', reason
+                                ) ORDER BY rank)
+                                FROM location_candidates WHERE result_id = location_results.id
+                            ), '[]')
+                        ) AS location
+                        FROM location_results WHERE report_id = r.id ORDER BY id DESC LIMIT 1
+                    ) l ON true
+                    WHERE extraction_id = %s ORDER BY position
                     """,
                     [extraction.pop("id")],
                 ).fetchall()
