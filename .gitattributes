@@ -1,0 +1,3 @@
+# Made by 'npm run build'. Keep its line endings, and hide it in pull requests.
+web/built/** -text linguist-generated
+web/package-lock.json linguist-generated

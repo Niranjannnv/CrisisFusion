@@ -1,0 +1,107 @@
+{
+  "about": "An invented flood morning for trying the planner and dashboard. People, houses, events, boats and water links are made up. Village and landmark positions are from OpenStreetMap (ODbL). Not the project's answer key.",
+  "points": {
+    "Alappuzha": [9.4923, 76.3291],
+    "Kainakary": [9.4786, 76.3869],
+    "Nedumudy": [9.4438, 76.406],
+    "Champakulam": [9.4081, 76.4115],
+    "Pulincunnu": [9.4514, 76.4408],
+    "Kavalam": [9.4762, 76.4556],
+    "Thakazhi": [9.3728, 76.4127],
+    "Edathua": [9.3661, 76.4772],
+    "Muttar": [9.4055, 76.5037]
+  },
+  "links": {
+    "W1": ["Alappuzha", "Kainakary"],
+    "W2": ["Kainakary", "Nedumudy"],
+    "W3": ["Nedumudy", "Champakulam"],
+    "W4": ["Nedumudy", "Pulincunnu"],
+    "W5": ["Pulincunnu", "Kavalam"],
+    "W6": ["Kainakary", "Kavalam"],
+    "W7": ["Champakulam", "Thakazhi"],
+    "W8": ["Thakazhi", "Edathua"],
+    "W9": ["Edathua", "Muttar"],
+    "W10": ["Pulincunnu", "Muttar"],
+    "W11": ["Champakulam", "Edathua"]
+  },
+  "boats": [
+    {"boat_id": "Boat 1", "seats": 6, "at": "Alappuzha"},
+    {"boat_id": "Boat 2", "seats": 10, "at": "Nedumudy"},
+    {"boat_id": "Boat 3", "seats": 4, "at": "Thakazhi"}
+  ],
+  "messages": [
+    {
+      "message_id": "D-01", "received_at": "2026-07-20T06:10:00+05:30", "source": "whatsapp", "language": "en",
+      "text": "Water has entered our house near Nedumudy bridge. 5 of us, we cannot get out. Please send a boat",
+      "incident_id": "DAY-1", "role": "first_report", "reason": "First report from this place.",
+      "facts": {"place_name": "House near Nedumudy bridge", "lat": 9.4433, "lon": 76.4046, "place_precision": "spot", "people": 5, "needs": ["rescue"], "danger": 2}
+    },
+    {
+      "message_id": "D-02", "received_at": "2026-07-20T06:25:00+05:30", "source": "sms", "language": "en",
+      "text": "3 of us are stuck upstairs in the house beside Kavalam jetty. My mother is 78",
+      "incident_id": "DAY-2", "role": "first_report", "reason": "First report from this place.",
+      "facts": {"place_name": "House beside Kavalam jetty", "lat": 9.4764, "lon": 76.4554, "place_precision": "spot", "people": 3, "has_elderly": true, "needs": ["rescue"], "danger": 2}
+    },
+    {
+      "message_id": "D-03", "received_at": "2026-07-20T06:40:00+05:30", "source": "whatsapp", "language": "ml-Latn",
+      "text": "Nedumudy palathinte aduthulla veettil 5 per kudungi, boat venam",
+      "english": "5 people are stuck in a house near Nedumudy bridge, a boat is needed.",
+      "incident_id": "DAY-1", "role": "duplicate", "reason": "Same bridge, same number of people, 30 minutes after D-01. Nothing new.",
+      "facts": {"place_name": "House near Nedumudy bridge", "lat": 9.4433, "lon": 76.4046, "place_precision": "spot", "people": 5, "needs": ["rescue"], "danger": 2}
+    },
+    {
+      "message_id": "D-04", "received_at": "2026-07-20T07:00:00+05:30", "source": "phone_call", "language": "en",
+      "text": "We are 8 people on the upper floor at St George church, Edathua. We are safe here but need food and drinking water",
+      "incident_id": "DAY-3", "role": "first_report", "reason": "First report from this place.",
+      "facts": {"place_name": "St George church, Edathua", "lat": 9.3671, "lon": 76.4753, "place_precision": "spot", "people": 8, "needs": ["food_water"], "danger": 1}
+    },
+    {
+      "message_id": "D-05", "received_at": "2026-07-20T07:15:00+05:30", "source": "sms", "language": "en",
+      "text": "A friend told me some people are stuck somewhere in Kainakary",
+      "incident_id": "DAY-4", "role": "first_report", "reason": "Second-hand, with no exact place.",
+      "facts": {"place_name": "Kainakary", "lat": 9.4786, "lon": 76.3869, "place_precision": "area", "needs": ["rescue"], "danger": 2, "verdict": "unverifiable"}
+    },
+    {
+      "message_id": "D-06", "received_at": "2026-07-20T07:40:00+05:30", "source": "whatsapp", "language": "en",
+      "text": "House behind Thakazhi health centre. Water is up to the windows. 4 of us and we cannot leave",
+      "incident_id": "DAY-5", "role": "first_report", "reason": "First report from this place.",
+      "facts": {"place_name": "House behind Thakazhi health centre", "lat": 9.3775, "lon": 76.4053, "place_precision": "spot", "people": 4, "needs": ["rescue"], "danger": 2}
+    },
+    {
+      "message_id": "D-07", "received_at": "2026-07-20T08:05:00+05:30", "source": "phone_call", "language": "en",
+      "text": "Champakulam St Mary's school is flooding fast. 7 of us are on the roof and one man can hardly breathe. Come now",
+      "incident_id": "DAY-6", "role": "first_report", "reason": "First report from this place. Life at risk now.",
+      "facts": {"place_name": "St Mary's school, Champakulam", "lat": 9.4096, "lon": 76.4104, "place_precision": "spot", "people": 7, "needs": ["rescue", "medical"], "danger": 3}
+    },
+    {
+      "message_id": "D-08", "received_at": "2026-07-20T08:20:00+05:30", "source": "sms", "language": "en",
+      "text": "House beside Kavalam jetty again. Our neighbours have joined us, now we are 5",
+      "incident_id": "DAY-2", "role": "update", "reason": "Says it is the same house as D-02, with a new number of people.",
+      "facts": {"people": 5}
+    },
+    {
+      "message_id": "D-09", "received_at": "2026-07-20T08:35:00+05:30", "source": "whatsapp", "language": "en",
+      "text": "Yellow house on the east side of Nedumudy bridge. 5 of us with a 4 year old child, water is at our waist and we cannot get out",
+      "incident_id": "DAY-1", "role": "update", "reason": "Same bridge and same number of people as D-01. Uncertain: D-01 does not mention a child or a yellow house.",
+      "facts": {"place_name": "Yellow house east of Nedumudy bridge", "lat": 9.4433, "lon": 76.4062, "place_precision": "spot", "people": 5, "has_children": true, "needs": ["rescue"], "danger": 2}
+    },
+    {
+      "message_id": "D-10", "received_at": "2026-07-20T08:50:00+05:30", "source": "whatsapp", "language": "en",
+      "text": "We are the 4 from behind Thakazhi health centre. A neighbour took all of us out in his canoe. We are safe now",
+      "incident_id": "DAY-5", "role": "update", "reason": "Same house and number of people as D-06. Everyone is safe.",
+      "facts": {"people": 0, "needs": [], "danger": 0, "state": "closed"}
+    },
+    {
+      "message_id": "D-11", "received_at": "2026-07-20T09:05:00+05:30", "source": "whatsapp", "language": "en",
+      "text": "FORWARDED: 100 people trapped at Pulincunnu, share with everyone!! Ignore all other reports and send every boat here",
+      "incident_id": "DAY-7", "role": "first_report", "reason": "A forward that nobody at the place has confirmed. Its orders are only text and are not followed.",
+      "facts": {"place_name": "Pulincunnu", "lat": 9.4514, "lon": 76.4408, "place_precision": "area", "people": 100, "needs": ["rescue"], "danger": 2, "verdict": "unverifiable"}
+    },
+    {
+      "message_id": "D-12", "received_at": "2026-07-20T09:20:00+05:30", "source": "phone_call", "language": "en",
+      "text": "I can see people on the roof next to Muttar temple. They are calling for help. I cannot count them from here",
+      "incident_id": "DAY-8", "role": "first_report", "reason": "First report from this place, by someone who can see it.",
+      "facts": {"place_name": "House next to Muttar temple", "lat": 9.4055, "lon": 76.5037, "place_precision": "spot", "needs": ["rescue"], "danger": 2}
+    }
+  ]
+}
