@@ -26,6 +26,7 @@ from common.place_words import (
         ("post officinu", ("post_office",)),
         ("പോസ്റ്റ് ഓഫീസിന്", ("post_office",)),
         ("bus standinte", ("bus_station",)),
+        ("medical college", ("hospital",)),
         ("Nedumudy", ()),
         ("Palamoodu", ()),
         ("", ()),

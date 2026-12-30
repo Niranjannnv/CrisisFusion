@@ -2,7 +2,7 @@
 
 Written on 30 December 2026, for continuing in Claude Code on a computer. Read `CLAUDE.md` and `docs/decisions.md` too. Update this file whenever a step is finished.
 
-**Next step: Week 3, step 3b, the matcher that uses the sound spelling and word lists.**
+**Next step: Week 3, step 4, the worker that saves the matcher's results.**
 
 ## Rules that matter most now
 
@@ -23,6 +23,9 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Extraction accuracy report. Never run with Claude, so there is no score yet | `eval/extraction_accuracy.py` |
 | 100 invented messages with checked facts, including place words | `data/dev/field_labels.jsonl` |
 | Map download, map file and `places` table | `workers/map_data.py`, `data/map/` |
+| Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
+
+After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
 
 The 100 answers had one quick check, not a close reading. Say so beside any score.
 
@@ -44,8 +47,8 @@ docker compose up -d --build --wait
 | 1 | Map download, map file, `places` table | Done |
 | 2 | True places, checked by niranjan | Being checked on a page outside this repository |
 | 3a | Sound spelling and word lists: `common/sounds.py`, `common/place_words.py` | Done |
-| 3b | Matcher: candidates and confidence | **Next** |
-| 4 | Worker that saves results for each message | To do |
+| 3b | Matcher: candidates and confidence: `workers/matcher.py`, table `place_names` | Done |
+| 4 | Worker that saves results for each message | **Next** |
 | 5 | Report with the top-three score | To do, needs step 2 |
 
 **Step 2 needs no work here.** When niranjan finishes the page, the answers arrive as a pull request that adds `data/dev/true_places.jsonl`. Do not fill in true places from the matcher's own output, because that would be marking its own homework.
