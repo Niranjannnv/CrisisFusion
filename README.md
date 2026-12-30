@@ -92,7 +92,29 @@ district map. It never calls Claude.
 
 Three messages in `data/dev/saved_replies.json` name real landmarks.
 
+## Group messages into incidents
+
+The incident worker puts reports about the same people together and gives each
+incident a priority. It uses fixed rules and never calls Claude. The design is in
+[docs/incidents-plan.md](docs/incidents-plan.md).
+
+1. Update the tables: `python -m alembic upgrade head`
+2. Start the worker in its own terminal: `python -m workers.incidents`
+3. On the API page, try these:
+
+| Action | What it does |
+| --- | --- |
+| `GET /incidents` | List incidents, most urgent first |
+| `GET /incidents/{id}` | One incident, with its messages, evidence and every merge |
+| `GET /questions` | Pairs of messages that may be about the same people |
+| `POST /questions/{id}/answer` | Say "same" (this merges them) or "different" |
+| `POST /incidents/links/{link_id}/undo` | Undo one merge, saying who and why |
+| `POST /incidents/{id}/merge` | Put two incidents together yourself |
+| `POST /incidents/{id}/decide` | Mark an incident false, closed or open again |
+
 ## Measure accuracy
+
+`python -m eval.incident_matching` and `python -m eval.priority_check` run free.
 
 `python -m eval.extraction_accuracy practice --limit 5` asks Claude about 5
 development messages and shows how each field did. This costs money. See
@@ -109,6 +131,29 @@ Find its `review_id` with `GET /review`, then send one of these to
 - **Nothing to extract:**
   `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 
+## Open the dashboard
+
+This needs Python only: no Docker, database or internet. In PowerShell, from this
+folder:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m planner.server
+```
+
+The first line is needed only once. Leave the window open and go to
+<http://127.0.0.1:8010>. Press Ctrl+C in the window to stop.
+
+1. Type your name at the top right. Every decision needs one.
+2. Press **Next message** until 08:05. The urgent message D-07 takes Boat 2 from
+   another group.
+3. Press **Approve** or **Reject** beside a suggested boat. Nothing is really sent.
+4. At 08:35, open DAY-1 and press **Undo merge of D-09**.
+5. Under the map, mark a water route as blocked and watch the plan change.
+
+It shows an invented morning, not messages from the database, and forgets your
+decisions when it stops.
+
 ## Folders
 
 | Folder | Holds |
@@ -116,7 +161,7 @@ Find its `review_id` with `GET /review`, then send one of these to
 | `api/` | FastAPI routes |
 | `common/` | Code shared by the API and the workers |
 | `workers/` | Extraction, location, matching, verification and speech to text |
-| `planner/` | Priority rules and boat planning |
+| `planner/` | Boat planning, approvals and the dashboard's server |
 | `web/` | Dashboard |
 | `db/` | Database image, first-time setup and table changes (`db/migrations/`) |
 | `data/dev/` | Development messages and labels |

@@ -23,6 +23,18 @@ every place there.
 | `none` | No place is named. Right only if the matcher finds nothing |
 | `unsure` | The person could not tell. Not scored |
 
+## Incidents and priority
+
+Both run free, and keep nothing in the database:
+
+- `python -m eval.incident_matching` counts wrong merges and missed duplicates.
+- `python -m eval.priority_check` counts urgent incidents that were missed.
+
+They use practice messages with drafted answers that nobody has checked, so the
+results are provisional. The rules were adjusted on the `tuning` group. The
+`first_look` group was run afterwards, and only a spelling fix and the limit of
+three questions came later. Whoever wrote the rules had read both groups.
+
 ## Extraction accuracy
 
 Needs `ANTHROPIC_API_KEY` in `.env` and costs money. From the main folder, with

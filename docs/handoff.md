@@ -24,6 +24,10 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | 100 invented messages with checked facts, including place words | `data/dev/field_labels.jsonl` |
 | Map download, map file and `places` table | `workers/map_data.py`, `data/map/` |
 | Location worker, which saves the places for each report | `workers/location.py` |
+| Incident worker, merges, undo and questions. Built overnight, not yet reviewed | `workers/incidents.py`, `workers/grouping.py`, `common/incidents.py` |
+| Contradictions, verdict and priority. Built overnight, not yet reviewed | `common/verification.py`, `common/priority.py` |
+| Incident pages in the API | `api/incidents.py` |
+| Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 
 After changing `common/sounds.py` or `common/place_words.py`, run the `map_data load` line again, because it saves every name by its sound. Also raise `RULES_VERSION` in `workers/matcher.py`, so that new results are saved beside the old ones. To try the matcher: `.venv\Scripts\python -m workers.matcher "Nedumudy palathinte aduthulla veedu"`.
@@ -123,9 +127,11 @@ Three invented messages in `data/dev/saved_replies.json` name real landmarks, to
 
 From the 8-week plan. Each needs its own plan, approved by niranjan.
 
+**Weeks 4 and 5 are built and wait for niranjan's review.** See `docs/incidents-plan.md` for the design, the guesses, and why the embedding model was tested and left out. Still to do: check the drafted incident answers, then measure again.
+
 **Week 4: incident matching.** The hardest week. Narrow candidates by distance and time. Score similarity with embeddings (an open multilingual model such as BGE-M3), people count and needs. The plan asks Claude about borderline pairs only, which costs money, so send those to a person or use saved replies until niranjan decides. Merge, keep separate or send to a person. Store the reason and evidence for every merge, and make every merge reversible. Done when wrong merges and missed duplicates are both measured. A wrong merge is the worse error.
 
-Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The incident answer key is still a draft outside this repository, and will need its own pull request.
+Label rules for Week 4: an incident is one group of people, in one place, during one emergency. Two messages belong together only if the place, the people and the time all fit. Time means within 6 hours of another message in the incident (a guess), or a clear reference to it. If you cannot tell, keep them separate and note the possible match. The practice part of the incident answer key is in `data/dev/`, still unchecked. The part for scoring stays outside until it is needed.
 
 **Week 5: verification and priority.** Detect contradictions and newer updates. Set priority with written rules: danger level, mobility, children, elderly and waiting time. Explain each priority by citing message IDs. Test messages that try to give the model instructions. Done when every priority shows its evidence.
 
@@ -137,7 +143,7 @@ Draft rules, where danger runs from 0 (safe) to 3 (life at risk now). An inciden
 
 Priority is 4 if false, closed or danger 0; 1 for U1; 2 for U2 or U3; 3 for danger 1 or 2 that is not urgent; and null if danger is unknown. The ages and hours are guesses.
 
-**Week 6: boat planning and dashboard.** Simulate boats, seats and blocked routes. Optimise with OR-Tools and replan when information changes. Show a map, incident evidence, approve and reject buttons, and undo merge, in React with Leaflet. No boat is ever sent without a person's approval. Done when a new urgent message visibly changes the suggested plan.
+**Week 6: boat planning and dashboard.** A first version is built on an invented sample day, before niranjan's review. `docs/week6-plan.md` has the design, the guesses to check and what is not connected yet. Still to do: real incidents and priorities from Weeks 4 and 5 in place of `planner/sample.py`, and saved approvals in place of memory. No boat is ever sent without a person's approval.
 
 **Week 7: voice, load and failures.** Add Malayalam voice notes with an open speech model such as Whisper or AI4Bharat's. Send 10,000 messages using saved replies. The plan also tests a smaller batch with the real API, which costs money, so ask first. Stop services during processing and confirm that no message is lost or counted twice. Done when recovery tests pass.
 
