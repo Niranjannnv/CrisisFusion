@@ -4,6 +4,7 @@ import IncidentDetail from './IncidentDetail.jsx'
 import IncidentList from './IncidentList.jsx'
 import MapView from './MapView.jsx'
 import PlanPanel from './PlanPanel.jsx'
+import Questions from './Questions.jsx'
 import { clock } from './words.js'
 
 async function call(path, body) {
@@ -54,6 +55,26 @@ export default function App() {
     load('state')
   }, [load])
 
+  // Real messages arrive by themselves, so look again every few seconds.
+  const live = state != null && !state.replay
+  useEffect(() => {
+    if (!live) return undefined
+    let lost = null
+    const timer = setInterval(async () => {
+      try {
+        setState(await call('state'))
+        // Clear only our own message, not a refusal the person may still be reading.
+        const old = lost
+        if (old) setProblem((now) => (now === old ? '' : now))
+        lost = null
+      } catch (error) {
+        lost = error.message
+        setProblem(lost)
+      }
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [live])
+
   // Every decision carries the name of the person making it.
   const decide = (path, body) => {
     if (!name.trim()) {
@@ -66,11 +87,12 @@ export default function App() {
 
   if (!state) return <p className="band">{problem || 'Loading…'}</p>
 
+  const { replay, newest_message: message } = state
   const newest = state.incidents.find((incident) =>
-    incident.messages.some((m) => m.message_id === state.newest_message_id),
+    incident.messages.some((m) => m.message_id === message?.message_id),
   )
-  const selected = state.incidents.find((i) => i.incident_id === picked) || newest
-  const message = newest.messages.find((m) => m.message_id === state.newest_message_id)
+  const selected =
+    state.incidents.find((i) => i.incident_id === picked) || newest || state.incidents[0]
   const shared = { state, busy, decide, pick: setPicked }
 
   return (
@@ -87,28 +109,35 @@ export default function App() {
       <section className="band time" aria-label="Messages">
         <div className="row">
           <strong className="clock">{clock(state.now)}</strong>
-          <span>
-            Message {state.message_number} of {state.message_count}
-          </span>
-          <button
-            className="go"
-            disabled={busy || state.message_number === state.message_count}
-            onClick={() => {
-              setPicked(null)
-              load('next-message', {})
-            }}
-          >
-            Next message
-          </button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              setPicked(null)
-              load('start-over', {})
-            }}
-          >
-            Start over
-          </button>
+          {replay ? (
+            <>
+              <span>
+                Message {replay.number} of {replay.count}
+              </span>
+              <button
+                className="go"
+                disabled={busy || replay.number === replay.count}
+                onClick={() => {
+                  setPicked(null)
+                  load('next-message', {})
+                }}
+              >
+                Next message
+              </button>
+              <button
+                disabled={busy}
+                title="Forgets every decision about this invented day"
+                onClick={() => {
+                  setPicked(null)
+                  load('start-over', {})
+                }}
+              >
+                Start over
+              </button>
+            </>
+          ) : (
+            <span>Looks for new messages every 5 seconds</span>
+          )}
           <label className="name">
             Your name
             <input
@@ -122,8 +151,9 @@ export default function App() {
         <div className="columns">
           <div>
             <h2>Newest message</h2>
-            <blockquote>{message.text}</blockquote>
-            {message.english && <p className="soft">In English: {message.english}</p>}
+            {message ? <blockquote>{message.text}</blockquote> : <p>No messages yet.</p>}
+            {message && !newest && <p className="soft">It is not part of any incident.</p>}
+            {message?.english && <p className="soft">In English: {message.english}</p>}
           </div>
           <div aria-live="polite">
             <h2>What just changed in the plan</h2>
@@ -147,14 +177,19 @@ export default function App() {
 
       <main className="band columns">
         <div>
-          <MapView {...shared} selected={selected.incident_id} />
+          <MapView {...shared} selected={selected?.incident_id} />
           <RouteList {...shared} />
         </div>
-        <PlanPanel {...shared} />
+        <div>
+          <Questions {...shared} />
+          <PlanPanel {...shared} />
+        </div>
       </main>
       <div className="band columns">
-        <IncidentList {...shared} selected={selected.incident_id} />
-        <IncidentDetail key={selected.incident_id} {...shared} incident={selected} />
+        <IncidentList {...shared} selected={selected?.incident_id} />
+        {selected && (
+          <IncidentDetail key={selected.incident_id} {...shared} incident={selected} />
+        )}
       </div>
       <DecisionLog {...shared} />
     </>

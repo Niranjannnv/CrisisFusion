@@ -15,15 +15,23 @@ from planner.routes import Network
 SAMPLE_DAY = Path(__file__).with_name("sample_day.json")
 
 
+def simulated_boats():
+    """The invented boats and water network, also used with incidents from the database."""
+    day = json.loads(SAMPLE_DAY.read_text(encoding="utf-8"))
+    network = Network(
+        {name: tuple(point) for name, point in day["points"].items()},
+        {link_id: tuple(ends) for link_id, ends in day["links"].items()},
+    )
+    return [Boat(**boat) for boat in day["boats"]], network
+
+
 class SampleDay:
-    def __init__(self, path=SAMPLE_DAY):
-        day = json.loads(Path(path).read_text(encoding="utf-8"))
-        self.messages = day["messages"]
-        self.boats = [Boat(**boat) for boat in day["boats"]]
-        self.network = Network(
-            {name: tuple(point) for name, point in day["points"].items()},
-            {link_id: tuple(ends) for link_id, ends in day["links"].items()},
-        )
+    def __init__(self):
+        self.messages = json.loads(SAMPLE_DAY.read_text(encoding="utf-8"))["messages"]
+        self.boats, self.network = simulated_boats()
+        self.start_over()
+
+    def start_over(self):
         self.shown = 1
         self.taken_out = set()  # messages whose merge a person has undone
 
@@ -44,7 +52,14 @@ class SampleDay:
             groups.setdefault(home, []).append(message)
         return [self._build(id, messages) for id, messages in groups.items()]
 
-    def undo_merge(self, incident_id, message_id):
+    def newest_message(self):
+        return self.messages[self.shown - 1]
+
+    def current_id(self, incident_id):
+        home, _, message_id = incident_id.partition(" / ")
+        return incident_id if message_id in self.taken_out else home
+
+    def undo_merge(self, incident_id, message_id, by, reason):
         incident = next((i for i in self.incidents() if i.incident_id == incident_id), None)
         message = incident and next(
             (m for m in incident.messages if m.message_id == message_id), None
@@ -54,9 +69,19 @@ class SampleDay:
         if not message.can_undo_merge:
             raise ValueError(f"{message_id} started this incident, so there is no merge to undo.")
         self.taken_out.add(message_id)
+        return {"other_incident_id": f"{incident_id} / {message_id}"}
 
-    def put_back(self, incident_id, message_id):
-        self.taken_out.remove(message_id)
+    def put_back(self, decision, by, reason):
+        self.taken_out.remove(decision.message_id)
+
+    def questions(self):
+        return []
+
+    def answer(self, question_id, same, by, reason):
+        raise ValueError("There is no such question.")
+
+    def undo_answer(self, decision, by, reason):
+        raise ValueError("There is no such answer.")
 
     def _build(self, id, messages):
         facts, said_by = {}, {}

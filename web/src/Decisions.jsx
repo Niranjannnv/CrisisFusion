@@ -58,7 +58,9 @@ export function DecisionLog({ state, busy, decide }) {
     <section className="band" aria-labelledby="log-title">
       <h2 id="log-title">Decisions so far</h2>
       <p className="soft">
-        Nothing is ever removed from this list. It is forgotten when the program closes.
+        {state.saved
+          ? 'Every decision is saved in the database, and undoing one adds a line.'
+          : 'This sample day is not saved, so the list is forgotten when the program closes.'}
       </p>
       {state.log.length === 0 && <p>None yet.</p>}
       <ol className="log">
@@ -71,7 +73,7 @@ export function DecisionLog({ state, busy, decide }) {
               {d.by}, {clock(d.at)}
               {d.undone_by != null && ', undone'}
             </span>{' '}
-            {d.kind !== 'undo' && d.undone_by == null && (
+            {!['undo', 'keep_apart'].includes(d.kind) && d.undone_by == null && (
               <button
                 disabled={busy}
                 aria-label={`Undo: ${d.text}`}

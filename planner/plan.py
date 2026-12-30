@@ -6,7 +6,7 @@ This file can only suggest. Dispatches are made in planner/desk.py, by a person.
 import hashlib
 import json
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 from ortools.sat.python import cp_model
 
@@ -15,6 +15,11 @@ SECONDS_PER_GOAL = 5
 
 class NoPlan(Exception):
     """The best plan was not found in time, so nothing is suggested."""
+
+FACTS = (
+    "place_name", "people_min", "people_max", "needs", "danger", "priority",
+    "priority_message_ids",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -26,6 +31,9 @@ class Suggestion:
     km: float
     points: tuple
     notes: tuple = ()
+    # The facts behind it. If they change, the version changes, so nobody can
+    # approve a boat while looking at old facts.
+    facts: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -126,6 +134,9 @@ def make_plan(incidents, boats, network, now, approved=(), blocked=(), banned=()
             notes.append("The number of people is not known, so this boat may be too small.")
         elif short > 0:
             notes.append(f"{short} of {incident.people} people will still need a seat.")
+        if incident.possible_matches:
+            others = ", ".join(incident.possible_matches)
+            notes.append(f"This may be the same group as {others}. Check before sending two boats.")
         for boat in sent:
             route = routes[boat.boat_id, id]
             suggestions.append(
@@ -137,6 +148,7 @@ def make_plan(incidents, boats, network, now, approved=(), blocked=(), banned=()
                     round(route.km, 1),
                     route.points,
                     tuple(notes),
+                    incident.model_dump(include=set(FACTS), mode="json"),
                 )
             )
         if not sent:

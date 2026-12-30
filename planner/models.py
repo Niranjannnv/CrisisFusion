@@ -47,6 +47,8 @@ class Incident(Facts):
     priority_message_ids: tuple[str, ...] = ()
     first_message_at: AwareDatetime
     messages: tuple[Evidence, ...] = ()
+    possible_matches: tuple[str, ...] = ()  # incidents that may be the same group
+    conflicts: tuple[dict, ...] = ()  # facts on which the messages disagree
 
     @property
     def people(self):
@@ -64,14 +66,27 @@ class Boat(Facts):
 
 
 class IncidentSource(Protocol):
-    """Where incidents come from. The sample day and, later, the database."""
+    """Where incidents come from: the sample day or the database.
+
+    Changes raise ValueError, with the reason in plain words, if they are refused.
+    """
 
     def now(self) -> datetime: ...
 
     def incidents(self) -> list[Incident]: ...
 
-    def undo_merge(self, incident_id: str, message_id: str) -> None:
-        """Move one message out into an incident of its own. ValueError if refused."""
+    def current_id(self, incident_id: str) -> str:
+        """Where an incident is now. It has another id if it was merged into one."""
 
-    def put_back(self, incident_id: str, message_id: str) -> None:
+    def undo_merge(self, incident_id: str, message_id: str, by: str, reason: str) -> dict:
+        """Move one message out. Returns other_incident_id, the new incident's id."""
+
+    def put_back(self, decision, by: str, reason: str) -> None:
         """Reverse undo_merge."""
+
+    def questions(self) -> list[dict]:
+        """Pairs of messages that may be about the same people."""
+
+    def answer(self, question_id: int, same: bool, by: str, reason: str) -> dict: ...
+
+    def undo_answer(self, decision, by: str, reason: str) -> None: ...

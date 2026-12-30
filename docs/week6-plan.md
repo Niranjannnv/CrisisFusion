@@ -14,6 +14,8 @@ Everything runs free, on one computer, with invented messages and simulated boat
 | 2 | Invented sample day, and the approval desk that guards every dispatch | `planner/sample.py`, `planner/desk.py` |
 | 3 | Small local server | `planner/server.py` |
 | 4 | React and Leaflet dashboard | `web/` |
+| 5 | Real incidents from Weeks 4 and 5, and saved decisions | `planner/saved.py`, table `boat_decisions` |
+| 6 | The whole system in one window, with prepared messages | `planner/demo.py`, `data/dev/demo_day.json` |
 
 ## How the planner chooses
 
@@ -52,9 +54,23 @@ New messages never create, move or cancel an approved dispatch. If the facts cha
 6. The boats, their speed of 12 km/h and all water links are invented. The links join real village points in straight lines. They are not navigable routes.
 7. A place more than 5 km from every village in the network counts as out of reach.
 
+8. When two messages may be about the same people, both incidents can be given a boat. The suggestion says so, and the person decides.
+
+## Real incidents and saved decisions
+
+- `DatabaseDay` in `planner/saved.py` reads incidents and priorities through `common/pictures.py`, and changes merges through `common/incidents.py`. The dashboard, the API and the incident worker therefore follow the same rules.
+- Table `boat_decisions` has one row for each decision and is never edited. An approval keeps what the person saw. The view `dispatches` lists approvals that nobody took back.
+- The database also refuses an approval without a name, and a second approval for a boat that is already approved.
+- A decision, any merge it changes and the check of the new plan are saved together or not at all.
+- An approved boat follows its incident when the incident is merged or split.
+- An approval is also refused if the facts behind the suggestion changed since the person saw it.
+
+## What the demo does and does not show
+
+It uses the real message API, queue, workers, matching and priority rules. Only Claude's replies are prepared. The 12 messages were written for the demo, and three were reworded so that the map rules could find their places. It shows that the parts work together, and says nothing about accuracy.
+
 ## Not connected yet
 
-- **Real incidents.** The dashboard reads the invented sample day through `IncidentSource` in `planner/models.py`. Weeks 4 and 5 can supply the same fields from the database.
-- **Priorities.** `planner/sample.py` holds a small stand-in for the Week 5 rules.
-- **Saved approvals.** Decisions are kept in memory, so closing the program forgets them.
+- **Boats.** The boats and water links are still the invented ones in `planner/sample_day.json`.
+- **Outcomes.** The database does not record whether a rescue succeeded or when a boat is free again.
 - **Login.** The approver's name is typed in, not proven.

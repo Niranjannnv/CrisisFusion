@@ -131,28 +131,41 @@ Find its `review_id` with `GET /review`, then send one of these to
 - **Nothing to extract:**
   `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 
-## Open the dashboard
+## Try the whole system
 
-This needs Python only: no Docker, database or internet. In PowerShell, from this
-folder:
+One window runs everything: messages go in, incidents form, a boat plan appears,
+and you approve or reject it. It uses 12 invented messages with prepared replies,
+so nothing calls Claude and it is free.
+
+Open Docker Desktop first. Then, in PowerShell, from this folder:
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m planner.server
+docker compose up -d --build --wait
+.venv\Scripts\python -m planner.demo
 ```
 
-The first line is needed only once. Leave the window open and go to
-<http://127.0.0.1:8010>. Press Ctrl+C in the window to stop.
+Leave the window open and go to <http://127.0.0.1:8010>. Press Ctrl+C to stop.
 
 1. Type your name at the top right. Every decision needs one.
 2. Press **Next message** until 08:05. The urgent message D-07 takes Boat 2 from
    another group.
 3. Press **Approve** or **Reject** beside a suggested boat. Nothing is really sent.
-4. At 08:35, open DAY-1 and press **Undo merge of D-09**.
-5. Under the map, mark a water route as blocked and watch the plan change.
+4. Open **Could these be the same people?** and answer a question. "Same people"
+   merges two incidents, and you can undo it under "Decisions so far".
+5. At 08:50, open the incident with D-10 and press **Undo merge of D-10**.
+6. Under the map, mark a water route as blocked and watch the plan change.
 
-It shows an invented morning, not messages from the database, and forgets your
-decisions when it stops.
+Stop the program and start it again: your approvals are still there. **Start over**
+deletes the demo's own database, `crisisfusion_demo`, and never your main one.
+
+There are two other ways to open the dashboard:
+
+- `.venv\Scripts\python -m planner.server` shows a sample morning without Docker.
+  It saves nothing.
+- `.venv\Scripts\python -m planner.server --database` shows the incidents in your
+  main database, while the API and the three workers run in windows of their own.
+  Run `.venv\Scripts\python -m alembic upgrade head` once before it.
 
 ## Folders
 
