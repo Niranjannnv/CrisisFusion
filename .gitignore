@@ -12,8 +12,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Next.js
+# React
 node_modules/
-.next/
+dist/
 
 .DS_Store

@@ -1,8 +1,8 @@
 # CrisisFusion: a flood incident fusion research prototype. Not a live rescue tool.
 
-CrisisFusion turns messy Malayalam and English flood messages into incidents,
-asks a question when it is unsure, and suggests a boat plan that a person must
-approve. It uses synthetic or volunteer data and simulated boats only.
+CrisisFusion turns many messy flood messages into a checked list of incidents
+and a suggested boat plan. A person must approve every dispatch. It uses
+invented messages, some recorded by volunteers, and simulated boats only.
 
 **Status:** starting structure only. No features are built yet.
 
@@ -27,7 +27,7 @@ later does not change the existing database.
 | Folder | Holds |
 | --- | --- |
 | `api/` | FastAPI routes |
-| `workers/` | Extraction, location, matching and questions |
+| `workers/` | Extraction, location, matching, verification and speech to text |
 | `planner/` | Priority rules and boat planning |
 | `web/` | Dashboard |
 | `db/` | Database image and first-time setup |

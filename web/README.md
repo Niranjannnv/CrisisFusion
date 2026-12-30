@@ -1,3 +1,3 @@
 # Web
 
-The Next.js dashboard: map, incident list and evidence panel. Starts in Week 7.
+The React dashboard: map, incident evidence, approve and reject buttons, and undo merge. Starts in Week 6.
