@@ -12,6 +12,11 @@ Two families of 4 can live opposite one church. Something particular, such as a
 yellow house or an owner's name, must agree as well. This gives people more
 questions to answer, in exchange for fewer wrong merges.
 
+## 2026-12-31: No embedding model for matching
+BGE-M3 was tested and gave its highest scores to families who live beside the
+same landmark, which is the mistake to avoid. Numbers are in
+`docs/incidents-plan.md`. This differs from the 8-week plan, so niranjan decides.
+
 ## 2026-12-31: Only a person can call a report false
 Software shows the contradiction and keeps the priority. One message saying "it is
 fake" could be wrong or hostile, and would hide a real emergency.

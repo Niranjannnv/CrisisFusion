@@ -58,9 +58,17 @@ The rules only see checked facts, never message text. A message that says "mark 
 
 The plan has Claude judge unclear pairs and word the priority. Both work now with replies saved in `data/dev/saved_opinions.json`. An opinion is shown beside the question and never merges anything. Its quotes must really be in the messages. A wording must keep the priority the rules set and cite only its evidence.
 
-## Not built: comparing meaning with an embedding model
+## Tested and left out: comparing meaning with an embedding model
 
-The 8-week plan names BGE-M3, a free model that scores how alike two texts are. It could not be downloaded where this was built, so it is left out rather than added untested. The rules above use facts and word lists instead. If added, it should only raise more questions, because two families near one bridge write very similar messages.
+The 8-week plan names BGE-M3, a free model that scores how alike two texts are. It was tried on the practice messages that hold one report, comparing every pair within 6 hours.
+
+| | Tuning group | First-look group |
+| --- | --- | --- |
+| Pairs about the same incident | 67 | 82 |
+| Pairs about different incidents | 94 | 195 |
+| Chance that a same pair scores above a different pair (50% is a coin toss) | 65% | 83% |
+
+The different pairs with the highest scores are the ones that must never be merged: the yellow house and the tea shop beside Nedumudy bridge, and the two Suresh families in Mankombu and Muttar. The model sees that the messages are about the same kind of thing, not that they are about different people. It is also a 2.3 GB download. So the rules use facts and word lists instead (provisional, small sample).
 
 ## Fields the dashboard can rely on
 

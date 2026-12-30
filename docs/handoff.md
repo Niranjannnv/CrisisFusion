@@ -127,7 +127,7 @@ Three invented messages in `data/dev/saved_replies.json` name real landmarks, to
 
 From the 8-week plan. Each needs its own plan, approved by niranjan.
 
-**Weeks 4 and 5 are built and wait for niranjan's review.** See `docs/incidents-plan.md` for the design, the guesses and what is missing (the embedding model). Still to do: check the drafted incident answers, then measure again.
+**Weeks 4 and 5 are built and wait for niranjan's review.** See `docs/incidents-plan.md` for the design, the guesses, and why the embedding model was tested and left out. Still to do: check the drafted incident answers, then measure again.
 
 **Week 4: incident matching.** The hardest week. Narrow candidates by distance and time. Score similarity with embeddings (an open multilingual model such as BGE-M3), people count and needs. The plan asks Claude about borderline pairs only, which costs money, so send those to a person or use saved replies until niranjan decides. Merge, keep separate or send to a person. Store the reason and evidence for every merge, and make every merge reversible. Done when wrong merges and missed duplicates are both measured. A wrong merge is the worse error.
 
