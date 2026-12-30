@@ -108,6 +108,7 @@ Find its `review_id` with `GET /review`, then send one of these to
 | `web/` | Dashboard |
 | `db/` | Database image, first-time setup and table changes (`db/migrations/`) |
 | `data/dev/` | Development messages and labels |
+| `data/map/` | Named places in Alappuzha, from OpenStreetMap |
 | `eval/` | Scoring scripts and results |
 | `tests/` | Automated tests |
 | `docs/decisions.md` | Important choices and why |

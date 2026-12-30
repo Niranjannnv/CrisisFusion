@@ -8,6 +8,13 @@ rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
 was a quick look and not a close reading. Say so wherever a score is reported,
 until the scoring answers have been read again slowly.
 
+## 2026-12-30: Use one saved OpenStreetMap file for places
+niranjan approved the Week 3 location plan. Alappuzha's named places are
+downloaded once, free, into `data/map/alappuzha_places.json`, so matching and
+tests need no internet and always use the same map. The file stays under
+OpenStreetMap's own licence. Each place is a single point, even a long dam or
+bridge, and places outside the district are missing.
+
 ## 2026-12-30: Whole incidents go to practice or to scoring, never both
 100 development messages have drafted answers: 40 to improve the instructions
 and 60 only for scoring. Messages about one incident repeat the same facts, so
