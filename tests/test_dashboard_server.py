@@ -28,7 +28,7 @@ def suggestion(state, incident_id):
 def test_the_urgent_message_is_reported_as_a_change(web):
     for _ in range(6):
         state = web.post("/api/next-message", json={}).json()
-    assert state["newest_message_id"] == "D-07"
+    assert state["newest_message"]["message_id"] == "D-07"
     assert state["last_change"]["cause"] == "D-07 arrived."
     assert any("Boat 2 is now suggested for DAY-6" in x for x in state["last_change"]["lines"])
     assert state["dispatches"] == []
@@ -64,7 +64,7 @@ def test_reject_block_undo_merge_and_undo(web):
     assert "DAY-1 / D-09" not in [i["incident_id"] for i in state["incidents"]]
     assert len(state["log"]) == 4
     state = web.post("/api/start-over", json={}).json()
-    assert state["message_number"] == 1 and state["log"] == []
+    assert state["replay"]["number"] == 1 and state["log"] == []
 
 
 def test_the_last_message_cannot_be_passed(web):

@@ -4,9 +4,11 @@ Suggests boats and guards every dispatch. The design and its guesses are in [doc
 
 | File | Job |
 | --- | --- |
-| `models.py` | The facts about incidents and boats, and `IncidentSource`, where real incidents will connect |
+| `models.py` | The facts about incidents and boats, and `IncidentSource`, which supplies the incidents |
 | `routes.py` | The invented water network and the shortest open route |
 | `plan.py` | Chooses boats with OR-Tools. It can only suggest |
 | `desk.py` | Records what people decide. The only place a dispatch is made |
-| `sample.py`, `sample_day.json` | An invented morning, used until Weeks 4 and 5 are connected |
+| `saved.py` | Incidents and decisions from the database |
+| `demo.py` | The whole system in one window: `python -m planner.demo` |
+| `sample.py`, `sample_day.json` | The invented boats, and a sample morning that needs no database |
 | `server.py` | Serves the dashboard: `python -m planner.server` |

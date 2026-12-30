@@ -44,7 +44,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .name { margin-inline-start: auto; }
 .name input { margin-inline-start: 8px; width: 170px; }
 form { display: grid; gap: 10px; margin-top: 8px; justify-items: start; }
-form label { display: grid; width: 100%; }
+form label, .stack { display: grid; width: 100%; }
 .item { border-top: 1px solid var(--rule); padding-block: 12px; }
 .done { background: var(--tint); border: 0; border-radius: 6px; padding: 12px; margin-bottom: 8px; }
 .tag { display: inline-block; color: #fff; border-radius: 4px; padding: 1px 8px; font-size: 14px; font-weight: 600; }
@@ -68,3 +68,5 @@ summary { cursor: pointer; padding-block: 8px; font-weight: 600; }
 .pin.selected { outline: 4px solid var(--buoy); }
 .pin.boat { border-radius: 5px; background: #fff; color: var(--deep); border-color: var(--deep); }
 .village { font-weight: 600; font-size: 13px; text-align: center; white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--land), 0 0 3px var(--land), 0 0 3px var(--land); }
+.questions { border: 1px solid var(--rule); border-radius: 6px; padding: 4px 12px; margin-bottom: 16px; }
+.questions .row { margin-top: 8px; }

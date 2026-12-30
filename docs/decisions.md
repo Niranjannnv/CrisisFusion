@@ -65,6 +65,17 @@ rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
 was a quick look and not a close reading. Say so wherever a score is reported,
 until the scoring answers have been read again slowly.
 
+## 2026-12-31: Decisions about boats are saved and never edited
+`boat_decisions` has one row for each decision, and undoing one adds a row. The
+database itself refuses an approval without a name or a second approval for the
+same boat. Boats stay in a file because they are invented. Not yet approved by
+niranjan.
+
+## 2026-12-31: The demo has a database of its own
+Original messages can never be deleted, so a demo in the main database would
+leave its invented messages there for good. "Start over" deletes only
+`crisisfusion_demo`.
+
 ## 2026-12-31: Week 6 choices, built before niranjan's review
 niranjan asked for as much as possible to be built overnight, so the design in
 `docs/week6-plan.md` is not approved yet. The main choices:
@@ -77,8 +88,7 @@ niranjan asked for as much as possible to be built overnight, so the design in
   dashboard works without internet or map services.
 - The built web page is kept in `web/built/`, so opening the dashboard needs only
   Python. A test fails if it no longer matches its source.
-- It runs apart from the message API, with no database, until Weeks 4 and 5 can
-  supply real incidents. Decisions are lost when it closes.
+- The sample day needs no database, and its decisions are lost when it closes.
 
 ## 2026-12-30: Compare names by sound, using our own short rules
 Each name is rewritten by its sound, so "തകഴി" and "Thakazhy" match. Letters that

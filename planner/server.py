@@ -1,24 +1,34 @@
-"""A small server for the dashboard. Needs no database, no Docker and no internet.
+"""The dashboard's server.
 
-Start it with: python -m planner.server
+An invented morning, with no database, Docker or internet:
+    python -m planner.server
+The incidents in your main database, while the API and workers run:
+    python -m planner.server --database
+For the whole system in one window, see planner/demo.py.
 """
 
+import argparse
 import mimetypes
+import os
 import threading
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Literal
 
+import psycopg
 import uvicorn
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from planner.desk import Desk, Refused
 from planner.plan import NoPlan
-from planner.sample import SampleDay
+from planner.sample import SampleDay, simulated_boats
+from planner.saved import DatabaseDay
 
 DASHBOARD = Path(__file__).resolve().parents[1] / "web" / "built"
 PORT = 8010
@@ -60,6 +70,12 @@ class UndoMerge(Signed):
     reason: Reason
 
 
+class Answer(Signed):
+    question_id: int
+    same: bool
+    reason: Reason
+
+
 class Undo(Signed):
     number: int
 
@@ -87,20 +103,25 @@ def describe_changes(before, after, incidents):
     return lines
 
 
-def create_app(make_day=SampleDay, dashboard=DASHBOARD):
-    app = FastAPI(title="CrisisFusion dashboard (sample data)")
+def sample_desk():
+    day = SampleDay()
+    return Desk(day, day.boats, day.network)
+
+
+def create_app(desk=None, dashboard=DASHBOARD):
+    desk = desk or sample_desk()
+    day, network = desk.source, desk.network
+    # Only a prepared day has a "Next message" button. Real messages come by themselves.
+    replay = hasattr(day, "next_message")
+
+    app = FastAPI(title="CrisisFusion dashboard")
     # Other websites open in the same browser must not be able to reach this server.
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
     lock = threading.RLock()
-
-    def start_day():
-        app.state.day = day = make_day()
-        app.state.desk = Desk(day, day.boats, day.network)
-        app.state.change = {"cause": "The first message arrived.", "lines": []}
-
-    start_day()
+    app.state.plan = None  # the last plan that was shown
+    app.state.change = {"cause": "The dashboard was opened.", "lines": []}
 
     @app.exception_handler(Refused)
     def refused(request: Request, error: Refused):
@@ -110,20 +131,36 @@ def create_app(make_day=SampleDay, dashboard=DASHBOARD):
     def no_plan(request: Request, error: NoPlan):
         return JSONResponse({"detail": str(error)}, status_code=503)
 
-    def state():
-        day, desk = app.state.day, app.state.desk
-        plan, warnings = desk.plan(), desk.warnings()
+    @app.exception_handler(psycopg.OperationalError)
+    def database_down(request: Request, error: psycopg.OperationalError):
+        detail = "The database is not answering. Is Docker Desktop running?"
+        return JSONResponse({"detail": detail}, status_code=503)
+
+    def pairs(plan):
+        return {(s.boat_id, s.incident_id) for s in plan.suggestions}
+
+    def state(cause=None):
+        """Everything the page shows. cause: what was just done, if anything."""
+        plan, warnings, incidents = desk.plan(), desk.warnings(), day.incidents()
+        before, app.state.plan = app.state.plan, plan
+        if before and (cause or pairs(before) != pairs(plan)):
+            app.state.change = {
+                "cause": cause or "New information came in.",
+                "lines": describe_changes(before, plan, incidents),
+            }
+        unavailable, blocked = desk.unavailable(), desk.blocked()
         return {
             "now": day.now(),
-            "message_number": day.shown,
-            "message_count": len(day.messages),
-            "newest_message_id": day.messages[day.shown - 1]["message_id"],
-            "incidents": day.incidents(),
+            "replay": {"number": day.shown, "count": len(day.messages)} if replay else None,
+            "saved": desk.records.saved,
+            "newest_message": day.newest_message(),
+            "incidents": incidents,
+            "questions": day.questions(),
             "boats": [
                 b.model_dump()
                 | {
-                    "position": day.network.points[b.at],
-                    "available": b.boat_id not in desk.unavailable(),
+                    "position": network.points[b.at],
+                    "available": b.boat_id not in unavailable,
                 }
                 for b in desk.boats
             ],
@@ -131,12 +168,12 @@ def create_app(make_day=SampleDay, dashboard=DASHBOARD):
                 {
                     "link_id": id,
                     "ends": ends,
-                    "points": [day.network.points[name] for name in ends],
-                    "blocked": id in desk.blocked(),
+                    "points": [network.points[name] for name in ends],
+                    "blocked": id in blocked,
                 }
-                for id, ends in day.network.links.items()
+                for id, ends in network.links.items()
             ],
-            "points": day.network.points,
+            "points": network.points,
             "plan": asdict(plan) | {"version": plan.version},
             "dispatches": [
                 asdict(d) | {"warning": warnings.get(d.number)} for d in desk.dispatches()
@@ -145,73 +182,88 @@ def create_app(make_day=SampleDay, dashboard=DASHBOARD):
             "last_change": app.state.change,
         }
 
-    def change(cause, action):
-        """Do one thing, then note how the suggested plan moved."""
-        with lock:
-            before = app.state.desk.plan()
-            decision = action()
-            after = app.state.desk.plan()
-            app.state.change = {
-                "cause": cause or decision.text,
-                "lines": describe_changes(before, after, app.state.day.incidents()),
-            }
-            return state()
+    def change(action):
+        """One decision and the new picture. If anything fails, nothing is saved."""
+        with lock, desk.session(write=True):
+            return state(action().text)
 
     @app.get("/api/state")
     def show_state():
-        with lock:
+        with lock, desk.session():
             return state()
 
-    @app.post("/api/next-message")
-    def next_message(body: Body):
-        """Play the next invented message. It can change the plan, never a dispatch."""
+    if replay:
 
-        def action():
-            try:
-                app.state.day.next_message()
-            except ValueError as error:
-                raise Refused(str(error)) from None
+        @app.post("/api/next-message")
+        def next_message(body: Body):
+            """Play the next message. It can change the plan, never a dispatch."""
+            with lock:
+                try:
+                    day.next_message()
+                except ValueError as error:
+                    raise Refused(str(error)) from None
+                with desk.session():
+                    return state(f"{day.newest_message()['message_id']} arrived.")
 
-        with lock:
-            coming = app.state.day.messages[app.state.day.shown :][:1]
-            cause = f"{coming[0]['message_id']} arrived." if coming else None
-            return change(cause, action)
-
-    @app.post("/api/start-over")
-    def start_over(body: Body):
-        """Go back to the first message and forget every decision."""
-        with lock:
-            start_day()
-            return state()
+        @app.post("/api/start-over")
+        def start_over(body: Body):
+            """Go back to the beginning and forget every decision about this day."""
+            with lock:
+                desk.start_over()
+                with desk.session():
+                    return state("The day started over.")
 
     @app.post("/api/approve")
     def approve(body: Approve):
-        return change(None, lambda: app.state.desk.approve(**body.model_dump()))
+        return change(lambda: desk.approve(**body.model_dump()))
 
     @app.post("/api/reject")
     def reject(body: Reject):
-        return change(None, lambda: app.state.desk.reject(**body.model_dump()))
+        return change(lambda: desk.reject(**body.model_dump()))
 
     @app.post("/api/block-route")
     def block_route(body: BlockRoute):
-        return change(None, lambda: app.state.desk.block_route(**body.model_dump()))
+        return change(lambda: desk.block_route(**body.model_dump()))
 
     @app.post("/api/undo-merge")
     def undo_merge(body: UndoMerge):
-        return change(None, lambda: app.state.desk.undo_merge(**body.model_dump()))
+        return change(lambda: desk.undo_merge(**body.model_dump()))
+
+    @app.post("/api/answer")
+    def answer(body: Answer):
+        return change(lambda: desk.answer(**body.model_dump()))
 
     @app.post("/api/undo")
     def undo(body: Undo):
-        return change(None, lambda: app.state.desk.undo(**body.model_dump()))
+        return change(lambda: desk.undo(**body.model_dump()))
 
     if dashboard.is_dir():
         app.mount("/", StaticFiles(directory=dashboard, html=True))
     return app
 
 
-def main():
+def serve(app):
     print(f"\nOpen http://127.0.0.1:{PORT} in your browser. Press Ctrl+C here to stop.\n")
-    uvicorn.run(create_app(), host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="The CrisisFusion dashboard.")
+    parser.add_argument(
+        "--database", action="store_true", help="show the incidents in your main database"
+    )
+    if not parser.parse_args().database:
+        serve(create_app())
+        return
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    with ConnectionPool(
+        os.environ["DATABASE_URL"],
+        min_size=1,
+        timeout=5,
+        check=ConnectionPool.check_connection,
+    ) as pool:
+        day = DatabaseDay(pool)
+        serve(create_app(Desk(day, *simulated_boats(), records=day)))
 
 
 if __name__ == "__main__":

@@ -143,7 +143,7 @@ Draft rules, where danger runs from 0 (safe) to 3 (life at risk now). An inciden
 
 Priority is 4 if false, closed or danger 0; 1 for U1; 2 for U2 or U3; 3 for danger 1 or 2 that is not urgent; and null if danger is unknown. The ages and hours are guesses.
 
-**Week 6: boat planning and dashboard.** A first version is built on an invented sample day, before niranjan's review. `docs/week6-plan.md` has the design, the guesses to check and what is not connected yet. Still to do: real incidents and priorities from Weeks 4 and 5 in place of `planner/sample.py`, and saved approvals in place of memory. No boat is ever sent without a person's approval.
+**Week 6: boat planning and dashboard.** Built before niranjan's review, and connected to the real incidents, priorities and saved approvals. `python -m planner.demo` runs the whole system in one window without paid calls. `docs/week6-plan.md` has the design, the guesses to check and what is still missing. No boat is ever sent without a person's approval.
 
 **Week 7: voice, load and failures.** Add Malayalam voice notes with an open speech model such as Whisper or AI4Bharat's. Send 10,000 messages using saved replies. The plan also tests a smaller batch with the real API, which costs money, so ask first. Stop services during processing and confirm that no message is lost or counted twice. Done when recovery tests pass.
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { minutes, people, place } from './words.js'
+import { because, minutes, people, place } from './words.js'
 
 const REASONS = [
   ['not_this_boat', 'Not this boat for this incident'],
@@ -76,7 +76,7 @@ export default function PlanPanel({ state, busy, decide, pick }) {
               {s.seats} seats, {people(incident)}. About {minutes(s.minutes)}, {s.km} km.
             </p>
             <p className="soft">
-              {incident.priority_reason} From {incident.priority_message_ids.join(', ')}.
+              {because(incident)}
             </p>
             {s.notes.map((note) => (
               <p key={note} className="warn">

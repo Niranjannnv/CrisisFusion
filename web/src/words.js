@@ -51,3 +51,11 @@ export const from = (message) =>
 
 export const minutes = (n) =>
   n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`
+
+// Why an incident has its priority, with the messages that show it.
+export function because(incident) {
+  const reason = incident.priority_reason || ''
+  const ids = incident.priority_message_ids.filter((id) => !reason.includes(id))
+  const sentence = reason && !reason.endsWith('.') ? `${reason}.` : reason
+  return ids.length ? `${sentence} From ${ids.join(', ')}.` : sentence
+}

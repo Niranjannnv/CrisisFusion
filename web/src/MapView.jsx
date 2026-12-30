@@ -110,7 +110,7 @@ export default function MapView({ state, selected, pick }) {
             <Marker
               key={i.incident_id}
               position={at}
-              icon={pin(i.incident_id.replace(/^DAY-/, '').replace(/ \/ .*/, '*'), look, shift(at))}
+              icon={pin(i.incident_id.replace(/^(DAY|I)-/, '').replace(/ \/ .*/, '*'), look, shift(at))}
               title={label}
               alt={label}
               eventHandlers={{ click: () => pick(i.incident_id) }}

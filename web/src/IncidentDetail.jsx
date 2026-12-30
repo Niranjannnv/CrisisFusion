@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Tag } from './PlanPanel.jsx'
-import { ROLES, from, needs, people, place, yesNo } from './words.js'
+import { ROLES, because, from, needs, people, place, yesNo } from './words.js'
 
 const PRECISION = { spot: 'Exact place', area: 'Only the village is known', unknown: null }
 const VERDICT = {
@@ -59,9 +59,7 @@ export default function IncidentDetail({ state, incident, busy, decide }) {
         {incident.incident_id}: {place(incident)}
       </h2>
       <p>
-        <Tag incident={incident} /> {incident.priority_reason}
-        {incident.priority_message_ids.length > 0 &&
-          ` From ${incident.priority_message_ids.join(', ')}.`}
+        <Tag incident={incident} /> {because(incident)}
       </p>
       <dl>
         <Fact label="People">{people(incident)}</Fact>
@@ -73,12 +71,26 @@ export default function IncidentDetail({ state, incident, busy, decide }) {
         <Fact label="Checked">{VERDICT[incident.verdict]}</Fact>
       </dl>
 
+      {incident.conflicts.length > 0 && (
+        <>
+          <h3>Where the messages disagree</h3>
+          <ul>
+            {incident.conflicts.map((conflict, index) => (
+              <li key={index} className="item">
+                {conflict.statements.map((s) => `${s.message_id} says ${s.says}`).join('; ')}.
+                <p className="soft">{conflict.settled || 'Not settled, so it is left open.'}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h3>The messages behind it</h3>
       <p className="soft">Original words are never changed.</p>
       {incident.messages.map((message) => {
         const id = message.message_id
         const split = undone.find(
-          (d) => d.message_id === id && incident.incident_id === `${d.incident_id} / ${id}`,
+          (d) => d.message_id === id && d.other_incident_id === incident.incident_id,
         )
         return (
           <article key={id} className="item" aria-label={`Message ${id}`}>

@@ -5,7 +5,8 @@ Nothing here contacts a real boat.
 """
 
 import threading
-from dataclasses import dataclass, replace
+from contextlib import contextmanager, nullcontext
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 
 from planner.plan import make_plan
@@ -29,6 +30,10 @@ class Decision:
     link_id: str | None = None
     undoes: int | None = None
     undone_by: int | None = None
+    other_incident_id: str | None = None
+    merge_id: int | None = None
+    plan_version: str | None = None
+    suggestion: dict | None = None
 
 
 REJECTIONS = {
@@ -38,19 +43,69 @@ REJECTIONS = {
 }
 
 
+class Memory:
+    """Keeps decisions until the program closes. planner/saved.py keeps them for good."""
+
+    saved = False
+
+    def __init__(self):
+        self.log = []
+
+    def session(self, write=False):
+        return nullcontext()
+
+    def decisions(self):
+        return list(self.log)
+
+    def add(self, decision):
+        decision = replace(decision, number=len(self.log) + 1)
+        self.log.append(decision)
+        if decision.undoes:
+            old = self.log[decision.undoes - 1]
+            self.log[decision.undoes - 1] = replace(old, undone_by=decision.number)
+        return decision
+
+    def forget(self):
+        self.log.clear()
+
+
 class Desk:
-    def __init__(self, source, boats, network):
+    def __init__(self, source, boats, network, records=None):
         self.source = source
         self.boats = list(boats)
         self.network = network
-        self.log = []
+        self.records = records or Memory()
         self.lock = threading.RLock()
         self._planned = None
+
+    @contextmanager
+    def session(self, write=False):
+        """Everything inside sees one state, and is saved together or not at all."""
+        with self.lock, self.records.session(write):
+            yield
+
+    def start_over(self):
+        with self.lock:
+            self.source.start_over()
+            self.records.forget()
+
+    @property
+    def log(self):
+        with self.session():
+            return self.records.decisions()
 
     # What stands now
 
     def standing(self, *kinds):
-        return [d for d in self.log if d.kind in kinds and d.undone_by is None]
+        """Decisions of these kinds that nobody undid, at their incident's current id."""
+        with self.session():
+            return [
+                replace(d, incident_id=self.source.current_id(d.incident_id))
+                if d.incident_id
+                else d
+                for d in self.records.decisions()
+                if d.kind in kinds and d.undone_by is None
+            ]
 
     def dispatches(self):
         """The approved boats. Only approve() adds to these."""
@@ -63,7 +118,7 @@ class Desk:
         return {d.link_id for d in self.standing("block_route")}
 
     def plan(self):
-        with self.lock:
+        with self.session():
             approved = [(d.boat_id, d.incident_id) for d in self.dispatches()]
             busy = {boat_id for boat_id, _ in approved}
             facts = (
@@ -88,16 +143,17 @@ class Desk:
 
     def approve(self, boat_id, incident_id, plan_version, by):
         """Record a (simulated) dispatch. A person must name the exact suggestion."""
-        with self.lock:
+        with self.session(write=True):
             by = self._person(by)
-            self._check_suggested(boat_id, incident_id, plan_version)
+            suggestion = self._check_suggested(boat_id, incident_id, plan_version)
             return self._add(
                 "approve", by, f"Approved {boat_id} for {incident_id}.",
                 boat_id=boat_id, incident_id=incident_id,
+                plan_version=plan_version, suggestion=asdict(suggestion),
             )
 
     def reject(self, boat_id, incident_id, plan_version, by, why, note=None):
-        with self.lock:
+        with self.session(write=True):
             by = self._person(by)
             if why not in REJECTIONS:
                 raise Refused("Choose one of the listed reasons.")
@@ -108,7 +164,7 @@ class Desk:
             )
 
     def block_route(self, link_id, by, reason):
-        with self.lock:
+        with self.session(write=True):
             by, reason = self._person(by), self._reason(reason)
             if link_id not in self.network.links:
                 raise Refused("There is no such route.")
@@ -121,37 +177,45 @@ class Desk:
             )
 
     def undo_merge(self, incident_id, message_id, by, reason):
-        with self.lock:
+        with self.session(write=True):
             by, reason = self._person(by), self._reason(reason)
-            try:
-                self.source.undo_merge(incident_id, message_id)
-            except ValueError as error:
-                raise Refused(str(error)) from None
+            result = self._try(self.source.undo_merge, incident_id, message_id, by, reason)
             return self._add(
                 "undo_merge", by, f"Took {message_id} out of {incident_id}.",
-                reason=reason, incident_id=incident_id, message_id=message_id,
+                reason=reason, incident_id=incident_id, message_id=message_id, **result,
             )
+
+    def answer(self, question_id, same, by, reason):
+        """Say whether two messages are about the same people. "same" merges them."""
+        with self.session(write=True):
+            by, reason = self._person(by), self._reason(reason)
+            result = self._try(self.source.answer, question_id, same, by, reason)
+            one, other = result["incident_id"], result["other_incident_id"]
+            kind = "merge" if same else "keep_apart"
+            text = f"Merged {one} and {other}." if same else f"Kept {one} and {other} apart."
+            return self._add(kind, by, text, reason=reason, **result)
 
     def undo(self, number, by):
         """Reverse any decision. The original line stays in the log."""
-        with self.lock:
+        with self.session(write=True):
             by = self._person(by)
             old = next((d for d in self.log if d.number == number), None)
-            if not old or old.kind == "undo":
+            if not old or old.kind in ("undo", "keep_apart"):
                 raise Refused("There is no such decision to undo.")
             if old.undone_by is not None:
                 raise Refused("This decision was already undone.")
+            text = f"Undid: {old.text}"
             if old.kind == "undo_merge":
-                self.source.put_back(old.incident_id, old.message_id)
-            new = self._add("undo", by, f"Undid: {old.text}", undoes=number)
-            self.log[self.log.index(old)] = replace(old, undone_by=new.number)
-            return new
+                self._try(self.source.put_back, old, by, text)
+            if old.kind == "merge":
+                self._try(self.source.undo_answer, old, by, text)
+            return self._add("undo", by, text, undoes=number)
 
     # Checks
 
     def warnings(self):
         """Approved boats whose incident has changed: decision number -> what to check."""
-        with self.lock:
+        with self.session():
             incidents = {i.incident_id: i for i in self.source.incidents()}
             seats = {b.boat_id: b.seats for b in self.boats}
             sent = {}
@@ -179,10 +243,17 @@ class Desk:
         plan = self.plan()
         if plan.version != plan_version:
             raise Refused("The plan has changed since you saw it. Look at the new plan first.")
-        if not any(
-            (s.boat_id, s.incident_id) == (boat_id, incident_id) for s in plan.suggestions
-        ):
-            raise Refused("The current plan does not suggest that boat for that incident.")
+        for suggestion in plan.suggestions:
+            if (suggestion.boat_id, suggestion.incident_id) == (boat_id, incident_id):
+                return suggestion
+        raise Refused("The current plan does not suggest that boat for that incident.")
+
+    @staticmethod
+    def _try(action, *values):
+        try:
+            return action(*values)
+        except ValueError as error:
+            raise Refused(str(error)) from None
 
     @staticmethod
     def _person(by):
@@ -197,6 +268,4 @@ class Desk:
         return reason.strip()
 
     def _add(self, kind, by, text, **details):
-        decision = Decision(len(self.log) + 1, kind, by, self.source.now(), text, **details)
-        self.log.append(decision)
-        return decision
+        return self.records.add(Decision(0, kind, by, self.source.now(), text, **details))
