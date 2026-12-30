@@ -2,6 +2,12 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: The location worker looks in the database, not in a queue
+It looks every 2 seconds for reports without a result, so nothing is lost if it
+stops, and no second queue is needed. A result belongs to one version of the
+rules and one map date. Better rules or a newer map add new results, and the old
+ones stay. Without a map it waits, because saving "not on the map" would be wrong.
+
 ## 2026-12-31: How the matcher chooses, beyond the approved plan
 The Week 3 plan sets the confidence levels. These smaller rules were chosen
 while building, from the practice messages and a few made-up phrases:
