@@ -8,6 +8,14 @@ rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
 was a quick look and not a close reading. Say so wherever a score is reported,
 until the scoring answers have been read again slowly.
 
+## 2026-12-30: Compare names by sound, using our own short rules
+Each name is rewritten by its sound, so "തകഴി" and "Thakazhy" match. Letters that
+people swap when typing, such as t and d or p and b, become one letter. This
+also makes some different names the same: Vathikadu and Vadikad are two villages
+37 km apart. The matcher must therefore keep both as candidates and lower its
+confidence. On the 526 villages with both an English and a Malayalam name, 471
+(90%) come out identical. Those pairs were also used while writing the rules.
+
 ## 2026-12-30: Use one saved OpenStreetMap file for places
 niranjan approved the Week 3 location plan. Alappuzha's named places are
 downloaded once, free, into `data/map/alappuzha_places.json`, so matching and
