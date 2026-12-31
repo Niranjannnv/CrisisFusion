@@ -154,10 +154,11 @@ class Worker:
                 UPDATE extraction_jobs j
                 SET status = 'working', tries = tries + 1,
                     next_try_at = now() + make_interval(secs => %s)
-                FROM messages m
-                WHERE m.id = j.message_id AND j.message_id = %s
+                FROM message_texts m
+                WHERE m.message_id = j.message_id AND j.message_id = %s
+                  AND m.text IS NOT NULL
                   AND (status = 'waiting' OR (status = 'working' AND next_try_at <= now()))
-                RETURNING m.body, j.tries
+                RETURNING m.text, j.tries
                 """,
                 [GIVE_UP_ON_WORKER, message_id],
             ).fetchone()

@@ -71,7 +71,8 @@ class DatabaseDay:
     def newest_message(self):
         with self.session():
             return self._rows(
-                "SELECT external_id AS message_id, body AS text, received_at FROM messages"
+                "SELECT external_id AS message_id, text, received_at"
+                " FROM messages m JOIN message_texts t ON t.message_id = m.id WHERE text IS NOT NULL"
                 " ORDER BY received_at DESC, id DESC LIMIT 1"
             )
 
@@ -147,17 +148,19 @@ class DatabaseDay:
                 """
                 SELECT q.id AS question_id, q.reason,
                        a.incident_id, b.incident_id AS other_incident_id,
-                       m.external_id AS message_id, m.body AS text,
-                       n.external_id AS other_message_id, n.body AS other_text
+                       m.external_id AS message_id, mt.text,
+                       n.external_id AS other_message_id, nt.text AS other_text
                 FROM match_questions q
                 JOIN incident_reports a ON a.report_id = q.report_id
                 JOIN incident_reports b ON b.report_id = q.other_id
                 JOIN extracted_reports x ON x.id = q.report_id
                 JOIN extractions e ON e.id = x.extraction_id
                 JOIN messages m ON m.id = e.message_id
+                JOIN message_texts mt ON mt.message_id = m.id
                 JOIN extracted_reports y ON y.id = q.other_id
                 JOIN extractions f ON f.id = y.extraction_id
                 JOIN messages n ON n.id = f.message_id
+                JOIN message_texts nt ON nt.message_id = n.id
                 WHERE q.answer IS NULL AND a.incident_id <> b.incident_id ORDER BY q.id
                 """,
                 many=True,

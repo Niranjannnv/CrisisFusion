@@ -52,6 +52,8 @@ With the database and queue running, the tables created and `.venv` switched on:
 | Action | What it does |
 | --- | --- |
 | `POST /messages` | Save a text message and queue it |
+| `POST /voice-notes` | Save a recording |
+| `GET /messages/{id}/recording` | Listen to a recording |
 | `GET /messages/{id}` | Show the original, its job status and its facts |
 | `GET /status` | Count messages at each stage |
 | `GET /review` | List messages that need a person, and why |
@@ -79,6 +81,23 @@ To use Claude, put your key in `.env` as `ANTHROPIC_API_KEY`, with a low monthly
 spending limit set in the [Claude Console](https://platform.claude.com). Then run
 `python -m workers.extraction`. Every message now costs a little money. If the key
 is wrong or the limit is reached, the worker pauses and no message is lost.
+
+## Add voice notes
+
+A free speech model on your computer drafts the words of a Malayalam recording,
+and a person checks them. Use invented messages only. The design is in
+[docs/voice-plan.md](docs/voice-plan.md).
+
+1. Install its packages: `python -m pip install -r requirements-voice.txt`
+2. Download the model (1.5 GB) once: `python -m workers.transcription --download`
+3. Update the tables: `python -m alembic upgrade head`
+4. Start the worker in its own terminal: `python -m workers.transcription`
+5. On the API page, send a recording with `POST /voice-notes`.
+6. Find it in `GET /review`. Listen with `GET /messages/{id}/recording`, then send
+   what you hear to `POST /review/{review_id}/resolve`:
+   `{"outcome": "heard", "resolved_by": "your name", "text": "..."}`
+
+After that it is handled like a typed message.
 
 ## Find the places
 

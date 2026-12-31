@@ -141,6 +141,7 @@ def test_status_counts_each_stage(api, live_db):
     )
     assert api.get("/status").json() == {
         "saved": 3,
+        "transcribing": 0,
         "waiting": 2,
         "working": 0,
         "extracted": 0,

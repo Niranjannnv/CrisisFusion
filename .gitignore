@@ -12,6 +12,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 
+# Voice recordings
+recordings/
+
 # React
 node_modules/
 dist/

@@ -151,9 +151,9 @@ def list_questions(request: Request, limit: Annotated[int, Field(ge=1, le=500)] 
             SELECT q.id AS question_id, q.reason, q.evidence, q.created_at,
                    a.incident_id, b.incident_id AS other_incident_id,
                    jsonb_build_array(
-                       jsonb_build_object('message_id', m.external_id, 'text', m.body,
+                       jsonb_build_object('message_id', m.external_id, 'text', mt.text,
                                           'received_at', m.received_at),
-                       jsonb_build_object('message_id', n.external_id, 'text', n.body,
+                       jsonb_build_object('message_id', n.external_id, 'text', nt.text,
                                           'received_at', n.received_at)) AS messages,
                    (SELECT jsonb_build_object('answer', answer, 'reason', reason,
                                               'quotes', quotes, 'model', model)
@@ -165,9 +165,11 @@ def list_questions(request: Request, limit: Annotated[int, Field(ge=1, le=500)] 
             JOIN extracted_reports ra ON ra.id = q.report_id
             JOIN extractions ea ON ea.id = ra.extraction_id
             JOIN messages m ON m.id = ea.message_id
+            JOIN message_texts mt ON mt.message_id = m.id
             JOIN extracted_reports rb ON rb.id = q.other_id
             JOIN extractions eb ON eb.id = rb.extraction_id
             JOIN messages n ON n.id = eb.message_id
+            JOIN message_texts nt ON nt.message_id = n.id
             WHERE q.answer IS NULL AND a.incident_id <> b.incident_id
             ORDER BY q.id LIMIT %s
             """,
