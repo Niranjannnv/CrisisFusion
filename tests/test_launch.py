@@ -1,6 +1,7 @@
 """The double-click files. Only Windows can run them, so their parts are tested here."""
 
 import importlib.util
+import json
 import re
 import subprocess
 from types import SimpleNamespace
@@ -58,3 +59,24 @@ def test_the_windows_files(name, action):
         ["git", "check-attr", "eol", name], cwd=ROOT, capture_output=True, text=True
     )
     assert rule.stdout.strip().endswith("eol: crlf")
+
+
+def test_the_online_copy_shows_its_own_address(monkeypatch, capsys):
+    opened = []
+    monkeypatch.setattr(launch.webbrowser, "open", opened.append)
+    launch.show_page()
+    assert opened == [launch.PAGE]
+    monkeypatch.setenv("CODESPACE_NAME", "quiet-boat")
+    monkeypatch.setenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    launch.show_page()
+    assert "https://quiet-boat-8010.app.github.dev" in capsys.readouterr().out
+    assert len(opened) == 1  # GitHub opens the page there
+
+
+def test_the_online_copy_starts_the_same_program():
+    settings = (ROOT / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8")
+    settings = json.loads(re.sub(r"^\s*//.*$", "", settings, flags=re.M))
+    assert settings["postAttachCommand"] == "bash .devcontainer/start.sh"
+    assert list(settings["portsAttributes"]) == [launch.PAGE.rsplit(":", 1)[1]]
+    script = (ROOT / ".devcontainer" / "start.sh").read_text(encoding="utf-8")
+    assert "windows/launch.py start" in script

@@ -79,6 +79,16 @@ def test_other_websites_cannot_use_the_server(web):
     assert form.status_code == 422
 
 
+def test_the_online_copy_also_answers_to_its_own_address_only(monkeypatch, capsys):
+    monkeypatch.setenv("CODESPACE_NAME", "quiet-boat")
+    monkeypatch.setenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    web = TestClient(create_app())
+    for host, status in [("quiet-boat-8010.app.github.dev", 200), ("other-8010.app.github.dev", 400)]:
+        assert web.get("/api/state", headers={"host": host}).status_code == status
+    web.post("/api/next-message", json={})
+    assert "D-02 arrived." in capsys.readouterr().out
+
+
 def source_code():
     """One code for all dashboard source, the same on Windows and Linux."""
     files = [WEB / "index.html", *sorted((WEB / "src").rglob("*"), key=lambda p: p.as_posix())]

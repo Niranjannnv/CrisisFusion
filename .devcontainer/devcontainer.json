@@ -1,0 +1,10 @@
+// The online copy: GitHub Codespaces reads this file and starts the demo in a browser.
+{
+  "name": "CrisisFusion demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13-bookworm",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:4": {} },
+  // Only the dashboard gets a web address, and only its owner can open it.
+  "portsAttributes": { "8010": { "label": "Dashboard", "onAutoForward": "openBrowser" } },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postAttachCommand": "bash .devcontainer/start.sh"
+}

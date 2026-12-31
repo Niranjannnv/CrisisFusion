@@ -2,6 +2,12 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: The control room can run online, on GitHub Codespaces
+niranjan chose this for the practice flood, because Docker does not run on their
+computer yet and they do not want to type commands. It starts the same program as
+"Start demo", so there is only one way of starting to look after. GitHub lets only the
+owner open the page, and the server accepts that one address besides the local ones.
+
 ## 2026-12-31: Answer waiting messages on the dashboard
 The API and the dashboard save answers through `common/reviews.py`, so both follow
 the same rules. A voice note must be played to the end before its words are saved or

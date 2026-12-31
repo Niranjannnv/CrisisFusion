@@ -1,9 +1,12 @@
 """Starts and stops the demo for "Start demo.bat" and "Stop demo.bat".
 
+The online copy on GitHub Codespaces uses it too, through .devcontainer/start.sh.
+
 It uses only what comes with Python, because it installs everything else.
 """
 
 import hashlib
+import os
 import secrets
 import shutil
 import subprocess
@@ -42,6 +45,23 @@ def page_answers():
         return False
 
 
+def online_page():
+    """The dashboard's web address on GitHub Codespaces, or None on your own computer."""
+    name = os.environ.get("CODESPACE_NAME")
+    domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    return f"https://{name}-8010.{domain}" if name and domain else None
+
+
+def show_page():
+    if page := online_page():
+        say(f"Ready. If no page opens, hold Ctrl and click this link:\n{page}")
+        say("Keep this tab open. To stop, press Ctrl+C here.")
+        return
+    say(f"Ready. If no page opens, type {PAGE} into your browser.")
+    say("Keep this window open. To stop, double-click 'Stop demo'.")
+    webbrowser.open(PAGE)
+
+
 def check_docker():
     if not shutil.which("docker"):
         raise Problem(
@@ -51,6 +71,8 @@ def check_docker():
             "3. Double-click 'Start demo' again."
         )
     asked = subprocess.run(["docker", "version"], capture_output=True)
+    if asked.returncode and online_page():
+        raise Problem("Docker did not start on this online computer. Stop it and open it again.")
     if asked.returncode:
         raise Problem(
             "Docker Desktop is not running yet.\n"
@@ -84,8 +106,8 @@ def install_packages():
 
 def start():
     if page_answers():
-        say("The demo is already running. Opening the page.")
-        webbrowser.open(PAGE)
+        say("The demo is already running.")
+        show_page()
         return
     check_docker()
     make_settings()
@@ -120,9 +142,7 @@ def watch(demo):
         if time.monotonic() > give_up:
             raise Problem("The demo is taking too long to start. Close this window and try again.")
         time.sleep(0.5)
-    say(f"Ready. If no page opens, type {PAGE} into your browser.")
-    say("Keep this window open. To stop, double-click 'Stop demo'.")
-    webbrowser.open(PAGE)
+    show_page()
     while demo.poll() is None and not STOP_FILE.exists():
         time.sleep(0.5)
 

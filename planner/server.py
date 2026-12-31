@@ -38,6 +38,14 @@ PORT = 8010
 # Some Windows computers label .js files as plain text, and browsers then refuse them.
 mimetypes.add_type("text/javascript", ".js")
 
+
+def online_address():
+    """This page's own address on GitHub Codespaces, or None on your own computer."""
+    name = os.environ.get("CODESPACE_NAME")
+    domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    return f"{name}-{PORT}.{domain}" if name and domain else None
+
+
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
@@ -118,9 +126,10 @@ def create_app(desk=None, dashboard=DASHBOARD):
 
     app = FastAPI(title="CrisisFusion dashboard")
     # Other websites open in the same browser must not be able to reach this server.
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
-    )
+    # The online copy has one address more. GitHub lets only its owner open that.
+    online = online_address()
+    own_names = ["127.0.0.1", "localhost", "testserver"] + ([online] if online else [])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=own_names)
     lock = threading.RLock()
     app.state.plan = None  # the last plan that was shown
     app.state.change = {"cause": "The dashboard was opened.", "lines": []}
@@ -145,6 +154,8 @@ def create_app(desk=None, dashboard=DASHBOARD):
         """Everything the page shows. cause: what was just done, if anything."""
         plan, warnings, incidents = desk.plan(), desk.warnings(), day.incidents()
         before, app.state.plan = app.state.plan, plan
+        if cause and online:
+            print(cause, flush=True)  # GitHub may stop a computer that looks unused
         if before and (cause or pairs(before) != pairs(plan)):
             app.state.change = {
                 "cause": cause or "New information came in.",
