@@ -80,7 +80,7 @@ class DatabaseDay:
         with self.session():
             return self._rows(
                 "SELECT external_id AS message_id, text, received_at"
-                " FROM messages m JOIN message_texts t ON t.message_id = m.id WHERE text IS NOT NULL"
+                " FROM messages m JOIN message_texts t ON t.message_id = m.id"
                 " ORDER BY received_at DESC, id DESC LIMIT 1"
             )
 

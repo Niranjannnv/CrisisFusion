@@ -15,10 +15,10 @@ import os
 import sys
 import threading
 import time
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import httpx2
 import psycopg
 import redis
 import uvicorn
@@ -38,6 +38,7 @@ from workers.extraction import Worker
 from workers.incidents import IncidentWorker
 from workers.location import LocationWorker
 from workers.map_data import MAP_FILE, load_map
+from workers.transcription import Heard, TranscriptionWorker
 
 ROOT = Path(__file__).resolve().parents[1]
 MESSAGES = ROOT / "data" / "dev" / "demo_day.json"
@@ -45,6 +46,20 @@ DATABASE = "crisisfusion_demo"
 STREAM = "demo-extraction"
 API_PORT = 8011
 LONGEST_WAIT = 30  # seconds for one message to become an incident
+
+
+class PreparedDrafts:
+    """Stands in for the speech model, which is a large download."""
+
+    model = "prepared-draft"
+
+    def __init__(self, messages):
+        self.drafts = {
+            (ROOT / m["recording"]).read_bytes(): m["draft"] for m in messages if "recording" in m
+        }
+
+    def hear(self, sound):
+        return Heard(self.drafts[sound])
 
 
 class DemoDay(DatabaseDay):
@@ -78,6 +93,7 @@ class DemoDay(DatabaseDay):
         self.queue = job_queue.connect(self.redis_url)
         self.extraction = Worker(self.pool, self.queue, SavedReplies(MESSAGES), self.stream)
         self.extraction.join_queue()
+        self.transcription = TranscriptionWorker(self.pool, PreparedDrafts(self.messages))
         self.location = LocationWorker(self.pool)
         self.grouping = IncidentWorker(self.pool)
 
@@ -133,22 +149,31 @@ class DemoDay(DatabaseDay):
         return datetime.fromisoformat(message["received_at"])
 
     def next_message(self):
-        """Send the next message to the API, and wait until it is in an incident."""
+        """Send the next message to the API, and wait until it has been read."""
         if self.shown == len(self.messages):
             raise ValueError("That was the last message.")
-        message = dict(self.messages[self.shown])
-        del message["reply"]
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{self.port}/messages",
-            json.dumps(message).encode(),
-            {"content-type": "application/json"},
-        )
+        message = self.messages[self.shown]
+        sent = {k: v for k, v in message.items() if k not in ("reply", "recording", "draft")}
+        if "recording" in message:
+            del sent["text"], sent["source"]  # the words are not known yet
+            path = "/voice-notes"
+            body = {
+                "data": sent,
+                "files": {"recording": (ROOT / message["recording"]).read_bytes()},
+            }
+        else:
+            path, body = "/messages", {"json": sent}
         # Ask our own computer directly, even if the internet goes through a proxy.
-        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with direct.open(request, timeout=10) as answer:
-            id = json.load(answer)["id"]
+        with httpx2.Client(trust_env=False, timeout=10) as api:
+            api.post(f"http://127.0.0.1:{self.port}{path}", **body).raise_for_status()
+        self.catch_up()
+
+    def catch_up(self):
+        """Run the workers until nothing is left to read. A person's answer needs this too."""
+        while self.transcription.run_once():
+            pass
         give_up = time.monotonic() + LONGEST_WAIT
-        while self._status(id) in ("waiting", "working"):
+        while self._unread():
             if time.monotonic() > give_up:
                 raise ValueError("The message is saved, but reading it takes too long.")
             self.extraction.run_once(wait_ms=200)
@@ -156,10 +181,10 @@ class DemoDay(DatabaseDay):
             while worker.run_once():
                 pass
 
-    def _status(self, id):
+    def _unread(self):
         with self.pool.connection() as db:
             return db.execute(
-                "SELECT status FROM extraction_jobs WHERE message_id = %s", [id]
+                "SELECT EXISTS (SELECT FROM extraction_jobs WHERE status IN ('waiting', 'working'))"
             ).fetchone()[0]
 
 

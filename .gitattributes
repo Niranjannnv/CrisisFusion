@@ -2,5 +2,7 @@
 web/built/** -text linguist-generated
 web/package-lock.json linguist-generated
 
+*.ogg binary
+
 # Windows needs its own line endings in the files people double-click.
 *.bat text eol=crlf

@@ -12,4 +12,6 @@ The locked test set does not belong here or anywhere else in this repository. Ke
 
 `saved_opinions.json` holds example opinions on unclear pairs and priorities, for trying `python -m workers.advice --saved-replies data/dev/saved_opinions.json` without Claude.
 
-`demo_day.json` holds 12 invented messages with prepared replies, for `python -m planner.demo`. They were written to show the system working, so never use them for a score.
+`demo_day.json` holds 14 invented messages with prepared replies, for `python -m planner.demo`. The reply for R-01 is wrong on purpose. They were written to show the system working, so never use them for a score.
+
+`demo_voice_note.ogg` is the voice note V-01 in the demo. A computer voice reads an invented message: Piper "ml_IN google medium", trained on the Malayalam recordings of [OpenSLR 63](https://openslr.org/63/) by Google. The voice's own card gives the licence as [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Phone-like noise was added. The draft beside it in `demo_day.json` is what the speech model really wrote.

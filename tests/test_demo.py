@@ -29,8 +29,9 @@ def new_day(stream):
 
 
 @pytest.fixture
-def day():
+def day(monkeypatch, tmp_path):
     load_dotenv(ROOT / ".env")
+    monkeypatch.setenv("RECORDINGS_FOLDER", str(tmp_path))
     day = new_day(f"test-{uuid.uuid4()}")
     day.start_over()
     yield day
@@ -88,8 +89,12 @@ def test_messages_become_incidents_and_a_plan_but_never_a_dispatch(day, desk):
     urgent = next(i for i in day.incidents() if i.priority == 1)
     assert urgent.messages[0].message_id == "D-07"
     assert suggested(desk)[urgent.incident_id] == "Boat 2" == before[home(day, "D-01")]
-    play_until(day, "D-12")
-    assert rows(day, "SELECT DISTINCT status FROM extraction_jobs") == [("extracted",)]
+    play_until(day, "V-01")
+    # The voice note and the message with a wrong answer wait for a person.
+    assert rows(day, "SELECT reason FROM review_items ORDER BY id") == [
+        ("bad_reply",),
+        ("check_transcript",),
+    ]
     assert rows(day, "SELECT count(*) FROM boat_decisions") == [(0,)]
     with pytest.raises(ValueError, match="last message"):
         day.next_message()
@@ -202,7 +207,7 @@ def test_starting_over_removes_only_the_demo(day, desk):
     web = TestClient(create_app(desk))
     state = web.post("/api/start-over", json={}).json()
     assert state["incidents"] == [] and state["newest_message"] is None
-    assert state["replay"] == {"number": 0, "count": 12}
+    assert state["replay"] == {"number": 0, "count": 14}
     state = web.post("/api/next-message", json={}).json()
     assert state["newest_message"]["message_id"] == "D-01"
 
@@ -210,3 +215,47 @@ def test_starting_over_removes_only_the_demo(day, desk):
 def test_the_demo_refuses_to_use_the_main_database():
     with pytest.raises(ValueError, match="main database"):
         DemoDay("postgresql://u:p@localhost/crisisfusion_demo", "redis://localhost")
+
+
+def test_a_message_the_ai_got_wrong_gets_a_boat_only_after_a_person_reads_it(day, desk):
+    play_until(day, "R-01")
+    web = TestClient(create_app(desk))
+    state = web.get("/api/state").json()
+    (item,) = [i for i in state["waiting"]["items"] if i["message_id"] == "R-01"]
+    assert item["reason"] == "bad_reply"
+    assert not [i for i in day.incidents() if i.messages[0].message_id == "R-01"]
+    facts = {"people_min": 3, "people_max": 3, "danger": 2, "has_limited_mobility": True}
+    facts |= {"place_words": ["near Mankombu temple"], "needs": ["rescue"]}
+    answer = {"outcome": "filled_in", "resolved_by": "Asha", "reports": [facts]}
+    state = web.post(f"/api/review/{item['review_id']}", json=answer).json()
+    assert state["last_change"]["cause"] == "R-01 was checked by Asha."
+    assert state["waiting"]["still_reading"]["count"] == 0
+    assert home(day, "R-01") in suggested(desk) and state["dispatches"] == []
+
+
+def test_the_voice_note_is_read_only_after_a_person_wrote_the_words(day, desk):
+    play_until(day, "V-01")
+    prepared = day.messages[-1]
+    web = TestClient(create_app(desk))
+    state = web.get("/api/state").json()
+    assert state["newest_message"]["text"] is None
+    note = state["waiting"]["items"][-1]
+    assert (note["message_id"], note["draft_transcript"]) == ("V-01", prepared["draft"])
+    assert web.get(f"/api{note['recording']}").headers["content-type"] == "audio/ogg"
+    answer = {"outcome": "heard", "resolved_by": "Asha", "text": prepared["text"]}
+    state = web.post(f"/api/review/{note['review_id']}", json=answer).json()
+    assert [i["message_id"] for i in state["waiting"]["items"]] == ["R-01"]
+    # Another message is about people beside the same temple. A person decides if they match.
+    assert home(day, "V-01") != home(day, "D-12")
+    pairs = [(q["message_id"], q["other_message_id"]) for q in state["questions"]]
+    assert ("V-01", "D-12") in pairs
+
+
+def test_other_words_than_the_prepared_ones_come_back_to_the_person(day, desk):
+    play_until(day, "V-01")
+    web = TestClient(create_app(desk))
+    note = web.get("/api/state").json()["waiting"]["items"][-1]
+    answer = {"outcome": "heard", "resolved_by": "Asha", "text": "We are safe"}
+    state = web.post(f"/api/review/{note['review_id']}", json=answer).json()
+    again = state["waiting"]["items"][-1]
+    assert (again["message_id"], again["text"], again["reason"]) == ("V-01", "We are safe", "declined")

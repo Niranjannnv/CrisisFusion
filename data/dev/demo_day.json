@@ -191,6 +191,58 @@
   }
  },
  {
+  "message_id": "R-01",
+  "source": "sms",
+  "sender_id": "S-921",
+  "language": "en",
+  "received_at": "2026-07-20T07:05:00+05:30",
+  "text": "3 of us are trapped in the blue house near Mankombu temple. Water is inside and my father cannot walk.",
+  "reply": {
+   "reports": [
+    {
+     "people_min": 4,
+     "people_max": 4,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": true,
+     "place_words": [
+      "blue house near Mankombu temple"
+     ],
+     "needs": [
+      "rescue"
+     ],
+     "danger": 2,
+     "danger_and_time_words": [
+      "trapped",
+      "Water is inside"
+     ],
+     "evidence": [
+      {
+       "part": "people_min",
+       "quote": "family of four"
+      },
+      {
+       "part": "people_max",
+       "quote": "family of four"
+      },
+      {
+       "part": "has_limited_mobility",
+       "quote": "my father cannot walk"
+      },
+      {
+       "part": "needs",
+       "quote": "trapped"
+      },
+      {
+       "part": "danger",
+       "quote": "trapped"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
   "message_id": "D-05",
   "source": "sms",
   "sender_id": "S-905",
@@ -543,6 +595,41 @@
       {
        "part": "danger",
        "quote": "people on the roof"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "message_id": "V-01",
+  "source": "voice_note",
+  "sender_id": "S-922",
+  "language": "ml",
+  "received_at": "2026-07-20T09:30:00+05:30",
+  "recording": "data/dev/demo_voice_note.ogg",
+  "draft": "മുട്ടാല അമ്പലത്തിനടുത്ത് ഞങ്ങൾ സുരക്ഷിതരാണ് ഇനി വോട്ട് വേണ്ട",
+  "text": "മുട്ടാർ അമ്പലത്തിനടുത്ത് ഞങ്ങൾ സുരക്ഷിതരാണ്. ഇനി ബോട്ട് വേണ്ട",
+  "reply": {
+   "reports": [
+    {
+     "people_min": null,
+     "people_max": null,
+     "has_children": null,
+     "has_elderly": null,
+     "has_limited_mobility": null,
+     "place_words": [
+      "മുട്ടാർ അമ്പലത്തിനടുത്ത്"
+     ],
+     "needs": [],
+     "danger": 0,
+     "danger_and_time_words": [
+      "ഇനി ബോട്ട് വേണ്ട"
+     ],
+     "evidence": [
+      {
+       "part": "danger",
+       "quote": "സുരക്ഷിതരാണ്"
       }
      ]
     }
