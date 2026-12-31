@@ -41,6 +41,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .go { background: var(--deep); border-color: var(--deep); color: #fff; font-weight: 600; }
 .go:hover { background: #14606b; }
 .plain { border: 0; padding: 4px 0; background: none; color: var(--link); text-align: start; text-decoration: underline; }
+.file input { min-height: 0; border: 0; padding: 4px; }
 .name { margin-inline-start: auto; }
 .name input { margin-inline-start: 8px; width: 170px; }
 form { display: grid; gap: 10px; margin-top: 8px; justify-items: start; }

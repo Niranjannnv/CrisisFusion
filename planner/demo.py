@@ -7,6 +7,7 @@ The real workers then read it, find its place and put it in an incident. Only
 Claude is replaced, by the replies written in data/dev/demo_day.json.
 
 It uses a database of its own, so the messages in your main database are untouched.
+The page can also open a practice file, see planner/practice.py.
 """
 
 import json
@@ -31,6 +32,7 @@ from psycopg_pool import ConnectionPool
 from api.main import create_app as create_api
 from common import queue as job_queue
 from planner.desk import Desk
+from planner.practice import read_practice
 from planner.sample import simulated_boats
 from planner.saved import DatabaseDay
 from workers.answers import SavedReplies
@@ -43,6 +45,7 @@ from workers.transcription import Heard, TranscriptionWorker
 ROOT = Path(__file__).resolve().parents[1]
 MESSAGES = ROOT / "data" / "dev" / "demo_day.json"
 DATABASE = "crisisfusion_demo"
+PRACTICE_DATABASE = "crisisfusion_practice"
 STREAM = "demo-extraction"
 API_PORT = 8011
 LONGEST_WAIT = 30  # seconds for one message to become an incident
@@ -55,11 +58,19 @@ class PreparedDrafts:
 
     def __init__(self, messages):
         self.drafts = {
-            (ROOT / m["recording"]).read_bytes(): m["draft"] for m in messages if "recording" in m
+            m["recording"]: m["draft"] for m in messages if "recording" in m
         }
 
     def hear(self, sound):
         return Heard(self.drafts[sound])
+
+
+def demo_messages():
+    messages = json.loads(MESSAGES.read_text(encoding="utf-8"))
+    for message in messages:
+        if "recording" in message:
+            message["recording"] = (ROOT / message["recording"]).read_bytes()
+    return messages
 
 
 class DemoDay(DatabaseDay):
@@ -69,11 +80,28 @@ class DemoDay(DatabaseDay):
         super().__init__(None)
         self.main_url, self.redis_url = main_url, redis_url
         self.database, self.stream, self.port = database, stream, port
-        self.url = conninfo.make_conninfo(main_url, dbname=database)
-        self.messages = json.loads(MESSAGES.read_text(encoding="utf-8"))
+        self.messages = demo_messages()
+        self.practice = None  # its name, if a practice file is open
         self.server = None
 
+    @property
+    def url(self):
+        return conninfo.make_conninfo(self.main_url, dbname=self.database)
+
     # Starting and stopping
+
+    def open_practice(self, file, database=PRACTICE_DATABASE):
+        """Switch to the messages in a practice file. Nothing that is saved is deleted."""
+        name, messages, code = read_practice(file)
+        before = self.practice, self.messages, self.database
+        self.close()
+        self.practice, self.messages, self.database = name, messages, f"{database}_{code}"
+        try:
+            self.open()
+        except Exception:
+            self.practice, self.messages, self.database = before
+            self.open()
+            raise
 
     def open(self):
         """Create the demo database if needed, then start the API and the workers."""
@@ -91,7 +119,7 @@ class DemoDay(DatabaseDay):
 
         self.pool = ConnectionPool(self.url, min_size=1, timeout=5, open=True)
         self.queue = job_queue.connect(self.redis_url)
-        self.extraction = Worker(self.pool, self.queue, SavedReplies(MESSAGES), self.stream)
+        self.extraction = Worker(self.pool, self.queue, SavedReplies.of(self.messages), self.stream)
         self.extraction.join_queue()
         self.transcription = TranscriptionWorker(self.pool, PreparedDrafts(self.messages))
         self.location = LocationWorker(self.pool)
@@ -155,11 +183,12 @@ class DemoDay(DatabaseDay):
         message = self.messages[self.shown]
         sent = {k: v for k, v in message.items() if k not in ("reply", "recording", "draft")}
         if "recording" in message:
-            del sent["text"], sent["source"]  # the words are not known yet
+            sent.pop("text", None)  # the words are not known yet
+            del sent["source"]
             path = "/voice-notes"
             body = {
                 "data": sent,
-                "files": {"recording": (ROOT / message["recording"]).read_bytes()},
+                "files": {"recording": message["recording"]},
             }
         else:
             path, body = "/messages", {"json": sent}

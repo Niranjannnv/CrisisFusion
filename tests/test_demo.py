@@ -1,5 +1,6 @@
 """From message to approval: the real API, workers, incidents, planner and database."""
 
+import base64
 import os
 import socket
 import uuid
@@ -38,8 +39,10 @@ def day(monkeypatch, tmp_path):
     day.queue.delete(day.stream)
     day.close()
     with psycopg.connect(day.main_url, autocommit=True) as admin:
-        name = sql.Identifier(DATABASE)
-        admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        found = "SELECT datname FROM pg_database WHERE starts_with(datname, %s)"
+        for (name,) in admin.execute(found, [DATABASE]).fetchall():
+            drop = sql.SQL("DROP DATABASE {} WITH (FORCE)")
+            admin.execute(drop.format(sql.Identifier(name)))
 
 
 @pytest.fixture
@@ -207,7 +210,7 @@ def test_starting_over_removes_only_the_demo(day, desk):
     web = TestClient(create_app(desk))
     state = web.post("/api/start-over", json={}).json()
     assert state["incidents"] == [] and state["newest_message"] is None
-    assert state["replay"] == {"number": 0, "count": 14}
+    assert (state["replay"]["number"], state["replay"]["count"]) == (0, 14)
     state = web.post("/api/next-message", json={}).json()
     assert state["newest_message"]["message_id"] == "D-01"
 
@@ -259,3 +262,72 @@ def test_other_words_than_the_prepared_ones_come_back_to_the_person(day, desk):
     state = web.post(f"/api/review/{note['review_id']}", json=answer).json()
     again = state["waiting"]["items"][-1]
     assert (again["message_id"], again["text"], again["reason"]) == ("V-01", "We are safe", "declined")
+
+
+def practice_file(**changes):
+    """Two friends' messages, not in order: one voice note and one text without facts."""
+    sound = (ROOT / "data/dev/demo_voice_note.ogg").read_bytes()
+    note = {"message_id": "A-2", "source": "voice_note", "sender_id": "A", "draft": "Vote"}
+    note |= {"received_at": "2027-01-02T10:04:30+05:30"}
+    note |= {"recording": base64.b64encode(sound).decode()}
+    text = {"message_id": "B-1", "source": "whatsapp", "sender_id": "B", "text": "Help us near Nedumudy bridge"}
+    text |= {"received_at": "2027-01-02T10:00:00+05:30"}
+    return {"practice": "Friends", "messages": [note, text]} | changes
+
+
+@pytest.fixture
+def practice(day, desk, monkeypatch):
+    real = day.open_practice
+    monkeypatch.setattr(day, "open_practice", lambda file: real(file, database=DATABASE))
+    return TestClient(create_app(desk))
+
+
+def test_a_practice_file_is_played_and_its_results_are_saved(day, practice):
+    practice.post("/api/next-message", json={})
+    state = practice.post("/api/practice", json=practice_file()).json()
+    assert state["replay"]["practice"] == "Friends" and state["incidents"] == []
+    state = practice.post("/api/next-message", json={}).json()
+    assert state["newest_message"]["message_id"] == "B-1"  # the earliest comes first
+    assert state["replay"]["seconds_to_next"] == 270
+    state = practice.post("/api/next-message", json={}).json()
+    assert state["replay"]["seconds_to_next"] is None
+    # Nobody prepared facts for these, so both wait for a person.
+    waiting = {i["message_id"]: i for i in state["waiting"]["items"]}
+    assert waiting["B-1"]["reason"] == "declined"
+    assert waiting["A-2"]["draft_transcript"] == "Vote"
+    answer = {"outcome": "filled_in", "resolved_by": "Asha"}
+    answer |= {"reports": [{"people_min": 2, "place_words": ["near Nedumudy bridge"]}]}
+    practice.post(f"/api/review/{waiting['B-1']['review_id']}", json=answer)
+    saved = practice.get("/api/results")
+    assert "practice-results.json" in saved.headers["content-disposition"]
+    saved = saved.json()
+    assert [i["people_min"] for i in saved["incidents"]] == [2]
+    assert [m["external_id"] for m in saved["tables"]["messages"]] == ["B-1", "A-2"]
+    assert saved["tables"]["extractions"][0]["made_by"] == "person"
+
+
+def test_opening_the_same_practice_again_continues_it(day, practice):
+    practice.post("/api/practice", json=practice_file())
+    practice.post("/api/next-message", json={})
+    other = practice.post("/api/practice", json=practice_file(practice="Rehearsal")).json()
+    assert other["replay"]["number"] == 0
+    again = practice.post("/api/practice", json=practice_file()).json()
+    assert again["replay"]["number"] == 1
+    assert again["newest_message"]["message_id"] == "B-1"
+
+
+@pytest.mark.parametrize(
+    "change, words",
+    [
+        ({"messages": []}, "not a practice file"),
+        ({"surprise": 1}, "not a practice file"),
+        ({"messages": practice_file()["messages"] * 2}, "twice"),
+        ({"messages": [practice_file()["messages"][0] | {"recording": "AAAA"}]}, "not a sound file"),
+    ],
+)
+def test_a_wrong_file_changes_nothing(day, practice, change, words):
+    practice.post("/api/next-message", json={})
+    refused = practice.post("/api/practice", json=practice_file(**change))
+    assert refused.status_code == 409 and words in refused.json()["detail"]
+    state = practice.get("/api/state").json()
+    assert state["replay"]["practice"] is None and state["replay"]["number"] == 1

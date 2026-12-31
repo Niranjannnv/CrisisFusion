@@ -4,6 +4,7 @@ import IncidentDetail from './IncidentDetail.jsx'
 import IncidentList from './IncidentList.jsx'
 import MapView from './MapView.jsx'
 import PlanPanel from './PlanPanel.jsx'
+import Playback from './Playback.jsx'
 import Questions from './Questions.jsx'
 import Waiting from './Waiting.jsx'
 import { clock } from './words.js'
@@ -111,31 +112,14 @@ export default function App() {
         <div className="row">
           <strong className="clock">{clock(state.now)}</strong>
           {replay ? (
-            <>
-              <span>
-                Message {replay.number} of {replay.count}
-              </span>
-              <button
-                className="go"
-                disabled={busy || replay.number === replay.count}
-                onClick={() => {
-                  setPicked(null)
-                  load('next-message', {})
-                }}
-              >
-                Next message
-              </button>
-              <button
-                disabled={busy}
-                title="Forgets every decision about this invented day"
-                onClick={() => {
-                  setPicked(null)
-                  load('start-over', {})
-                }}
-              >
-                Start over
-              </button>
-            </>
+            <Playback
+              key={replay.practice}
+              replay={replay}
+              busy={busy}
+              load={load}
+              unpick={() => setPicked(null)}
+              setProblem={setProblem}
+            />
           ) : (
             <span>Looks for new messages every 5 seconds</span>
           )}

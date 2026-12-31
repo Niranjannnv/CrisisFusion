@@ -8,10 +8,12 @@ For the whole system in one window, see planner/demo.py.
 """
 
 import argparse
+import json
 import mimetypes
 import os
 import threading
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -19,7 +21,8 @@ import psycopg
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -29,6 +32,7 @@ from api.decisions import AnyDecision
 from api.voice import recording_reply
 from planner.desk import Desk, Refused
 from planner.plan import NoPlan
+from planner.practice import results
 from planner.sample import SampleDay, simulated_boats
 from planner.saved import DatabaseDay
 
@@ -123,6 +127,7 @@ def create_app(desk=None, dashboard=DASHBOARD):
     day, network = desk.source, desk.network
     # Only a prepared day has a "Next message" button. Real messages come by themselves.
     replay = hasattr(day, "next_message")
+    can_practise = hasattr(day, "open_practice")
 
     app = FastAPI(title="CrisisFusion dashboard")
     # Other websites open in the same browser must not be able to reach this server.
@@ -147,6 +152,23 @@ def create_app(desk=None, dashboard=DASHBOARD):
         detail = "The database is not answering. Is Docker Desktop running?"
         return JSONResponse({"detail": detail}, status_code=503)
 
+    def position():
+        """How far a prepared day is, and how long after this message the next one came."""
+        shown, gap = day.shown, None
+        if shown < len(day.messages):
+            times = [
+                datetime.fromisoformat(m["received_at"])
+                for m in day.messages[max(shown - 1, 0) : shown + 1]
+            ]
+            gap = max((times[-1] - times[0]).total_seconds(), 0)
+        return {
+            "number": shown,
+            "count": len(day.messages),
+            "seconds_to_next": gap,
+            "can_practise": can_practise,
+            "practice": getattr(day, "practice", None),
+        }
+
     def pairs(plan):
         return {(s.boat_id, s.incident_id) for s in plan.suggestions}
 
@@ -164,7 +186,7 @@ def create_app(desk=None, dashboard=DASHBOARD):
         unavailable, blocked = desk.unavailable(), desk.blocked()
         return {
             "now": day.now(),
-            "replay": {"number": day.shown, "count": len(day.messages)} if replay else None,
+            "replay": position() if replay else None,
             "saved": desk.records.saved,
             "newest_message": day.newest_message(),
             "incidents": incidents,
@@ -245,6 +267,31 @@ def create_app(desk=None, dashboard=DASHBOARD):
                 desk.start_over()
                 with desk.session():
                     return state("The day started over.")
+
+    if can_practise:
+
+        @app.post("/api/practice")
+        def open_practice(file: dict):
+            """Play the messages in this file instead. Opening it again continues it."""
+            with lock:
+                try:
+                    day.open_practice(file)
+                except ValueError as problem:
+                    raise Refused(str(problem)) from None
+                app.state.plan = None
+                with desk.session():
+                    return state(f"The practice {day.practice} was opened.")
+
+        @app.get("/api/results")
+        def save_results():
+            """Everything that happened, as one file to download."""
+            with lock:
+                found = json.dumps(jsonable_encoder(results(day)), ensure_ascii=False, indent=1)
+            return Response(
+                found,
+                media_type="application/json",
+                headers={"Content-Disposition": 'attachment; filename="practice-results.json"'},
+            )
 
     @app.post("/api/approve")
     def approve(body: Approve):

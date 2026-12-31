@@ -31,6 +31,7 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
 | Free load and crash test for intake and extraction. In 10,000 messages, nothing was lost or counted twice | `eval/load_test.py`, `eval/results/load-*.md` |
 | Online copy of the demo on GitHub Codespaces, for the practice flood with friends | `.devcontainer/`, `windows/launch.py` |
+| Practice flood: play a file of made-up messages, by hand or with the real gaps, and save what happened | `planner/practice.py`, `web/src/Playback.jsx` |
 | Voice notes: recording, draft by a free speech model, check by a person. Tested with computer voices only | `api/voice.py`, `workers/transcription.py`, `docs/voice-plan.md` |
 | Place matcher. Tuned on practice messages only, no score yet | `workers/matcher.py`, `common/sounds.py`, `common/place_words.py` |
 

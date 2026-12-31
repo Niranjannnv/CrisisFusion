@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
@@ -273,4 +273,65 @@ test('a new voice note is announced without words', async () => {
   global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ ...state, newest_message: note }) }))
   render(<App />)
   expect(await screen.findByText('A voice note, V-01. Listen to it below.')).toBeTruthy()
+})
+
+function playback(replay) {
+  const shown = { ...state, replay: { ...state.replay, seconds_to_next: 60, ...replay } }
+  global.fetch = vi.fn(async (path, options) => {
+    if (options) sent.push([path, JSON.parse(options.body)])
+    if (path === '/api/next-message') shown.replay = { ...shown.replay, number: shown.replay.number + 1 }
+    return { ok: true, json: async () => ({ ...shown }) }
+  })
+  render(<App />)
+}
+const arrived = () => sent.filter(([path]) => path === '/api/next-message').length
+
+test('messages arrive by themselves after the real gap, until paused', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    playback()
+    fireEvent.click(await screen.findByRole('button', { name: 'Let them arrive' }))
+    await act(() => vi.advanceTimersByTimeAsync(50_000))
+    expect(arrived()).toBe(0)
+    await act(() => vi.advanceTimersByTimeAsync(11_000))
+    expect(arrived()).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await act(() => vi.advanceTimersByTimeAsync(200_000))
+    expect(arrived()).toBe(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a decision made meanwhile does not delay the next message', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    playback()
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Asha' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Let them arrive' }))
+    await act(() => vi.advanceTimersByTimeAsync(40_000))
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    await act(() => vi.advanceTimersByTimeAsync(100)) // lets the page show the answer
+    await act(() => vi.advanceTimersByTimeAsync(20_000))
+    expect(arrived()).toBe(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('starting a practice over needs a second press', async () => {
+  playback({ practice: 'Friends', can_practise: true })
+  await userEvent.click(await screen.findByRole('button', { name: 'Start over' }))
+  expect(sent).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: 'Really delete my decisions?' }))
+  expect(sent).toEqual([['/api/start-over', {}]])
+})
+
+test('a practice file is opened, and another file is refused', async () => {
+  playback({ can_practise: true })
+  const box = await screen.findByLabelText('Open a practice file')
+  await userEvent.upload(box, new File(['hello'], 'a.json', { type: 'application/json' }))
+  expect((await screen.findByText('This is not a practice file.'))).toBeTruthy()
+  await userEvent.upload(box, new File(['{"practice":"F"}'], 'b.json', { type: 'application/json' }))
+  await waitFor(() => expect(sent).toEqual([['/api/practice', { practice: 'F' }]]))
 })
