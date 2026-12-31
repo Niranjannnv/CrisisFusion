@@ -24,6 +24,7 @@ from api.incidents import router as incident_routes
 from api.text import Text
 from api.voice import router as voice_routes
 from common import queue as job_queue
+from common import reviews
 from common.extractions import save_reports
 from common.reply_format import FORMAT_VERSION, BadReply, PersonReport, check_reports
 
@@ -249,26 +250,8 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
     @app.get("/review")
     def list_review_items(limit: Annotated[int, Field(ge=1, le=500)] = 100):
         """List messages that need a person, longest waiting first."""
-        with app.state.pool.connection() as db, db.cursor(row_factory=dict_row) as rows:
-            return rows.execute(
-                """
-                SELECT r.id AS review_id, m.id, m.external_id AS message_id, m.source,
-                       m.language, t.text, m.received_at, r.reason, r.details,
-                       r.created_at AS in_review_since,
-                       (SELECT raw_reply FROM extraction_attempts a
-                        WHERE a.message_id = m.id ORDER BY a.id DESC LIMIT 1) AS last_reply,
-                       -- For a voice note nobody has checked: what the model heard.
-                       CASE WHEN t.text IS NULL THEN
-                            (SELECT text FROM transcripts WHERE message_id = m.id
-                             ORDER BY id DESC LIMIT 1) END AS draft_transcript,
-                       CASE WHEN m.audio_path IS NOT NULL
-                            THEN format('/messages/%%s/recording', m.id) END AS recording
-                FROM review_items r JOIN messages m ON m.id = r.message_id
-                JOIN message_texts t ON t.message_id = m.id
-                WHERE r.outcome IS NULL ORDER BY r.id LIMIT %s
-                """,
-                [limit],
-            ).fetchall()
+        with app.state.pool.connection() as db:
+            return reviews.open_items(db, limit)
 
     @app.post("/review/{review_id}/resolve")
     def resolve_review_item(
@@ -282,7 +265,7 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
             with db.transaction():
                 item = db.execute(
                     """
-                    SELECT r.message_id, r.outcome, t.text
+                    SELECT r.message_id, r.outcome, t.text, r.reason
                     FROM review_items r JOIN message_texts t ON t.message_id = r.message_id
                     WHERE r.id = %s FOR UPDATE OF r
                     """,
@@ -290,11 +273,15 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
                 ).fetchone()
                 if not item:
                     raise HTTPException(404, "There is no review item with this id.")
-                message_id, earlier_outcome, text = item
+                message_id, earlier_outcome, text, reason = item
                 if earlier_outcome:
                     raise HTTPException(409, f"Already resolved as {earlier_outcome}.")
                 if decision.outcome == "heard" and text is not None:
                     raise HTTPException(409, "The words of this message are already known.")
+                if decision.outcome == "try_again" and reason == "no_facts":
+                    raise HTTPException(
+                        409, "The model has read this message. Fill in the facts yourself."
+                    )
                 if decision.outcome == "filled_in" and text is None:
                     raise HTTPException(409, 'Send what the recording says first, as "heard".')
 

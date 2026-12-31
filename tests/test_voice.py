@@ -14,6 +14,10 @@ from test_worker import TEXT, count
 
 from api.main import create_app
 from common import recordings
+from planner.desk import Desk
+from planner.sample import simulated_boats
+from planner.saved import DatabaseDay
+from planner.server import create_app as create_dashboard
 from workers.answers import Answer
 from workers.transcription import LONGEST, CannotHear, Heard, TranscriptionWorker, read_sound
 
@@ -283,3 +287,19 @@ def test_sound_that_cannot_be_used_is_refused():
         read_sound(b"OggS and then nonsense")
     with pytest.raises(CannotHear, match="longer than"):
         read_sound(tone(seconds=LONGEST + 2))
+
+
+def test_the_dashboard_shows_and_plays_a_waiting_voice_note(api, fresh_database_url, listen):
+    id = send(api).json()["id"]
+    with ConnectionPool(fresh_database_url, min_size=1, open=True) as pool:
+        day = DatabaseDay(pool)
+        web = TestClient(create_dashboard(Desk(day, *simulated_boats(), records=day)))
+        waiting = web.get("/api/state").json()["waiting"]
+        assert (waiting["count"], waiting["still_reading"]["count"]) == (0, 1)
+        listen(Heard(DRAFT))
+        waiting = web.get("/api/state").json()["waiting"]
+        assert (waiting["count"], waiting["still_reading"]["count"]) == (1, 0)
+        assert waiting["items"][0]["draft_transcript"] == DRAFT
+        played = web.get(f"/api/messages/{id}/recording")
+        assert (played.content, played.headers["content-type"]) == (SOUND, "audio/wav")
+        assert web.get("/api/messages/999/recording").status_code == 404

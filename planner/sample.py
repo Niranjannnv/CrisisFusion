@@ -77,6 +77,12 @@ class SampleDay:
     def questions(self):
         return []
 
+    def waiting(self):
+        return None  # this day starts from finished incidents, so nothing waits
+
+    def recording(self, id):
+        return None
+
     def answer(self, question_id, same, by, reason):
         raise ValueError("There is no such question.")
 

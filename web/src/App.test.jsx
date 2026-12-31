@@ -20,6 +20,7 @@ const state = {
   newest_message: message,
   saved: true,
   questions: [],
+  waiting: null,
   incidents: [
     {
       incident_id: 'DAY-1',
@@ -138,4 +139,65 @@ test('saying two messages are about the same people needs a reason', async () =>
   expect(sent).toEqual([
     ['/api/answer', { question_id: 4, same: true, reason: 'Phoned them', by: 'Asha' }],
   ])
+})
+
+const waitingItem = (number, changes) => ({
+  review_id: number,
+  id: number,
+  message_id: `M-${number}`,
+  source: 'sms',
+  text: `Text ${number}`,
+  received_at: '2026-07-20T07:30:00+05:30',
+  reason: 'declined',
+  details: null,
+  draft_transcript: null,
+  recording: null,
+  ...changes,
+})
+const nothingWaits = {
+  count: 0,
+  items: [],
+  no_facts_count: 0,
+  no_facts: [],
+  still_reading: { count: 0, oldest_received_at: null },
+}
+
+function show(waiting) {
+  const shown = { ...state, waiting: { ...nothingWaits, ...waiting } }
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => shown }))
+  render(<App />)
+}
+
+test('waiting messages show how long they waited and never a guessed urgency', async () => {
+  const items = [1, 2, 3, 4, 5, 6].map((n) => waitingItem(n, n === 1 ? { text: '<b>Help</b>' } : {}))
+  show({ count: 120, items })
+  const box = within(await screen.findByRole('region', { name: 'Messages waiting for a person: 120' }))
+  expect(box.getByText('<b>Help</b>')).toBeTruthy()
+  expect(box.getAllByText('Waiting 1 h 5 min').length).toBe(5)
+  expect(box.getAllByText('Urgency not known').length).toBe(5)
+  await userEvent.click(box.getByRole('button', { name: 'Show 1 more' }))
+  expect(box.getByText('Text 6')).toBeTruthy()
+  expect(box.getByText('114 more will show when these are answered.')).toBeTruthy()
+})
+
+test('a voice note shows its draft as a draft, and a damaged recording says so', async () => {
+  const note = { source: 'voice_note', text: null, reason: 'check_transcript', draft_transcript: 'Boat' }
+  show({ count: 1, items: [waitingItem(7, { ...note, recording: '/messages/7/recording' })] })
+  const box = within(await screen.findByRole('article', { name: 'Waiting message M-7' }))
+  expect(box.getByText(/draft, which may be wrong/)).toBeTruthy()
+  global.fetch = vi.fn(async () => ({ ok: false, json: async () => ({ detail: 'It is damaged.' }) }))
+  await userEvent.click(box.getByRole('button', { name: 'Play voice note' }))
+  expect(global.fetch).toHaveBeenCalledWith('/api/messages/7/recording')
+  expect((await box.findByRole('alert')).textContent).toMatch(/It is damaged/)
+})
+
+test('messages that take too long, or that have no facts, are pointed out', async () => {
+  show({
+    no_facts_count: 1,
+    no_facts: [waitingItem(8, { reason: 'no_facts' })],
+    still_reading: { count: 2, oldest_received_at: '2026-07-20T08:20:00+05:30' },
+  })
+  expect(await screen.findByText(/still working on 2 messages/)).toBeTruthy()
+  expect(screen.getByText(/15 min ago. That is too long/)).toBeTruthy()
+  expect(screen.getByText('The AI found no facts in these (1)')).toBeTruthy()
 })

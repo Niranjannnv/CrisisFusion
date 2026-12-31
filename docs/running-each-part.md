@@ -49,7 +49,8 @@ nothing.
 
 The free worker only knows the texts in `data/dev/saved_replies.json`. Any other text
 goes to review. The last message in that file has a made-up people count on purpose,
-so it is refused and goes to review too. Three of them name real landmarks.
+so it is refused and goes to review too. So does the "Thank you" message, because it holds
+no facts. Three of them name real landmarks.
 
 | Action | What it does |
 | --- | --- |
@@ -69,7 +70,8 @@ Find its `review_id` with `GET /review`, then send one of these to
 
 - **Fill in the facts.** Leave out anything the message does not say:
   `{"outcome": "filled_in", "resolved_by": "your name", "reports": [{"place_words": ["near the bridge"], "danger": 2}]}`
-- **Try again:** `{"outcome": "try_again", "resolved_by": "your name"}`
+- **Try again:** `{"outcome": "try_again", "resolved_by": "your name"}`. Not for a message
+  in which the model found no facts, because it would give the same answer.
 - **Nothing to extract:**
   `{"outcome": "nothing_to_extract", "resolved_by": "your name", "note": "Only a thank you"}`
 

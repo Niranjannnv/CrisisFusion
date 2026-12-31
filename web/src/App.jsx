@@ -5,6 +5,7 @@ import IncidentList from './IncidentList.jsx'
 import MapView from './MapView.jsx'
 import PlanPanel from './PlanPanel.jsx'
 import Questions from './Questions.jsx'
+import Waiting from './Waiting.jsx'
 import { clock } from './words.js'
 
 async function call(path, body) {
@@ -174,6 +175,8 @@ export default function App() {
       <p role="alert" className={problem ? 'band problem' : 'hidden'}>
         {problem}
       </p>
+
+      <Waiting {...shared} />
 
       <main className="band columns">
         <div>

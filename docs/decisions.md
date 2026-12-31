@@ -2,6 +2,18 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: Show waiting messages on the dashboard, without guessing urgency
+niranjan approved the plan. The longest wait comes first, and each message says
+"urgency not known", because its facts have not been checked. A guess from single
+words could make a person skip a quietly worded emergency. The page also counts
+messages that are still being read, and warns when one has taken 10 minutes (a guess).
+
+## 2026-12-31: A message without facts goes to a person
+Before, it was marked as finished, joined no incident, and nobody was told. Now it
+is on the review list with the reason `no_facts`, in a folded list of its own,
+because many are harmless. The model's empty answer is kept. Trying again is
+refused, because one set of instructions saves only one answer per message.
+
 ## 2026-12-31: Start the demo with a double-click
 niranjan does not want to use PowerShell. "Start demo.bat" stays very small, and
 the work is in `windows/launch.py`, because Python can be tested without Windows.
