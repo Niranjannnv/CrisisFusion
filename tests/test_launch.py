@@ -2,8 +2,12 @@
 
 import importlib.util
 import json
+import os
 import re
+import shutil
 import subprocess
+import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -80,3 +84,38 @@ def test_the_online_copy_starts_the_same_program():
     assert list(settings["portsAttributes"]) == [launch.PAGE.rsplit(":", 1)[1]]
     script = (ROOT / ".devcontainer" / "start.sh").read_text(encoding="utf-8")
     assert "windows/launch.py start" in script
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the online copy runs on Linux")
+def test_ctrl_c_in_the_terminal_does_not_stop_the_online_start(tmp_path):
+    """The editor presses Ctrl+C when it notices .venv. It did that in the first real run."""
+    import pty
+
+    (tmp_path / ".devcontainer").mkdir()
+    shutil.copy(ROOT / ".devcontainer" / "start.sh", tmp_path / ".devcontainer")
+    for name, script in [
+        (".venv/bin/python", "echo Installing; sleep 2; echo Ready"),
+        ("bin/docker", "exit 0"),
+        ("bin/git", "exit 0"),
+    ]:
+        program = tmp_path / name
+        program.parent.mkdir(parents=True, exist_ok=True)
+        program.write_text(f"#!/bin/bash\n{script}\n")
+        program.chmod(0o755)
+    env = os.environ | {"TMPDIR": str(tmp_path), "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"}
+    process, terminal = pty.fork()
+    if process == 0:
+        os.chdir(tmp_path)
+        os.execvpe("bash", ["bash", ".devcontainer/start.sh"], env)
+    seen, give_up = b"", time.monotonic() + 15
+    while b"start it again" not in seen and time.monotonic() < give_up:
+        try:
+            new = os.read(terminal, 4096)
+        except OSError:  # the program has ended
+            break
+        if b"Installing" in new:
+            os.write(terminal, b"\x03 source .venv/bin/activate\n")
+        seen += new
+    os.close(terminal)
+    os.waitpid(process, 0)
+    assert b"Ready" in seen

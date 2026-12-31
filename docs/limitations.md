@@ -80,6 +80,6 @@ checked yet.
 
 - Linux with Python 3.13. "Start demo" and "Stop demo" have never been run on a real
   Windows computer, and nothing has been tried on a Mac.
-- The online copy has not been opened on GitHub Codespaces itself yet. Its start program was
-  tried in the same Linux image.
+- The online copy's first start on GitHub Codespaces was interrupted by the editor. The fix
+  was tried in the same Linux image, not yet on GitHub itself.
 - Everything runs on one computer. There is no backup and no second copy to take over.

@@ -323,7 +323,8 @@ def create_app(desk=None, dashboard=DASHBOARD):
 
 
 def serve(app):
-    print(f"\nOpen http://127.0.0.1:{PORT} in your browser. Press Ctrl+C here to stop.\n")
+    if not online_address():  # there, windows/launch.py shows the right address
+        print(f"\nOpen http://127.0.0.1:{PORT} in your browser. Press Ctrl+C here to stop.\n")
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
 
 
