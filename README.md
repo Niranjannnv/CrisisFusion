@@ -125,7 +125,11 @@ First follow [Start the database and queue](#start-the-database-and-queue) and
    `data/dev/demo_day.json`. With any other words the message comes back, and you fill
    in the facts yourself.
 
-**Start over** deletes the demo's own database, `crisisfusion_demo`, and never your
+**Let them arrive** plays the messages by itself, with the same gaps as on the day or
+faster. Under **Practice flood** you can open a file of your own made-up messages, and
+save everything that happened as a file.
+
+**Start over** deletes only the demo's own database, or the open practice's, and never your
 main one.
 
 ## Set up with commands

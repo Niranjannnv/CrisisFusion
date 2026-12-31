@@ -30,7 +30,17 @@ class SavedReplies:
 
     def __init__(self, path):
         with open(path, encoding="utf-8") as file:
-            self.replies = {item["text"]: item["reply"] for item in json.load(file)}
+            self.learn(json.load(file))
+
+    @classmethod
+    def of(cls, messages):
+        """The same, for messages that are already loaded. Some may have no reply."""
+        replies = cls.__new__(cls)
+        replies.learn(messages)
+        return replies
+
+    def learn(self, messages):
+        self.replies = {m["text"]: m["reply"] for m in messages if "reply" in m}
 
     def ask(self, message, problem=None):
         if message not in self.replies:

@@ -2,6 +2,13 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: A practice flood is one file, and each file has its own database
+niranjan's friends make up messages, and Claude prepares the facts in a chat, because paid
+calls are on hold. A practice therefore says nothing about the app's own AI reading. The
+friends' messages and recordings never go into this repository. The file is checked before
+it is used. Opening it again continues that practice, and opening another deletes nothing.
+Only "Start over", pressed twice, deletes a practice's decisions.
+
 ## 2026-12-31: The control room can run online, on GitHub Codespaces
 niranjan chose this for the practice flood, because Docker does not run on their
 computer yet and they do not want to type commands. It starts the same program as
