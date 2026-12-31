@@ -1,6 +1,6 @@
 # Web
 
-The React and Leaflet dashboard. To open it, follow "Open the dashboard" in the [main README](../README.md). You do not need Node.js for that, because the finished page is saved in `built/`.
+The React and Leaflet dashboard. To open it, follow "Try it" in the [main README](../README.md). You do not need Node.js for that, because the finished page is saved in `built/`.
 
 To change it, install [Node.js](https://nodejs.org) 22 or newer. In this folder:
 
