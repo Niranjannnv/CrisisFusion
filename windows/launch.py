@@ -55,7 +55,7 @@ def online_page():
 def show_page():
     if page := online_page():
         say(f"Ready. If no page opens, hold Ctrl and click this link:\n{page}")
-        say("Keep this tab open. To stop, press Ctrl+C here.")
+        say("Keep this tab open. To stop, use Stop codespace at https://github.com/codespaces")
         return
     say(f"Ready. If no page opens, type {PAGE} into your browser.")
     say("Keep this window open. To stop, double-click 'Stop demo'.")
