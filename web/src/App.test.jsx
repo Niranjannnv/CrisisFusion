@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
@@ -159,12 +159,15 @@ const nothingWaits = {
   items: [],
   no_facts_count: 0,
   no_facts: [],
-  still_reading: { count: 0, oldest_received_at: null },
+  still_reading: { count: 0, oldest_since: null },
 }
 
 function show(waiting) {
   const shown = { ...state, waiting: { ...nothingWaits, ...waiting } }
-  global.fetch = vi.fn(async () => ({ ok: true, json: async () => shown }))
+  global.fetch = vi.fn(async (path, options) => {
+    if (options) sent.push([path, JSON.parse(options.body)])
+    return { ok: true, json: async () => shown, blob: async () => new Blob(['x']) }
+  })
   render(<App />)
 }
 
@@ -195,9 +198,72 @@ test('messages that take too long, or that have no facts, are pointed out', asyn
   show({
     no_facts_count: 1,
     no_facts: [waitingItem(8, { reason: 'no_facts' })],
-    still_reading: { count: 2, oldest_received_at: '2026-07-20T08:20:00+05:30' },
+    still_reading: { count: 2, oldest_since: '2026-07-20T08:20:00+05:30' },
   })
   expect(await screen.findByText(/still working on 2 messages/)).toBeTruthy()
-  expect(screen.getByText(/15 min ago. That is too long/)).toBeTruthy()
+  expect(screen.getByText(/15 min. That is too long/)).toBeTruthy()
   expect(screen.getByText('The AI found no facts in these (1)')).toBeTruthy()
+})
+
+test('facts left blank are sent as not known', async () => {
+  show({ count: 1, items: [waitingItem(3, {})] })
+  await userEvent.type(await screen.findByLabelText('Your name'), 'Asha')
+  await userEvent.click(screen.getByRole('button', { name: 'Fill in the facts' }))
+  const save = screen.getByRole('button', { name: 'Save these facts' })
+  expect(save.disabled).toBe(true)
+  await userEvent.type(screen.getByLabelText(/Where are they/), 'near the jetty')
+  await userEvent.type(screen.getByLabelText('People, at least'), '0')
+  await userEvent.selectOptions(screen.getByLabelText('Someone aged 60 or over?'), 'No')
+  await userEvent.click(screen.getByLabelText('rescue'))
+  await userEvent.click(save)
+  expect(sent).toEqual([
+    [
+      '/api/review/3',
+      {
+        outcome: 'filled_in',
+        reports: [
+          {
+            people_min: 0,
+            people_max: null,
+            has_children: null,
+            has_elderly: false,
+            has_limited_mobility: null,
+            place_words: ['near the jetty'],
+            needs: ['rescue'],
+            danger: null,
+          },
+        ],
+        resolved_by: 'Asha',
+      },
+    ],
+  ])
+})
+
+test('a voice note is saved only after it was played to the end', async () => {
+  URL.createObjectURL = () => 'blob:x'
+  URL.revokeObjectURL = () => {}
+  const note = { source: 'voice_note', text: null, reason: 'check_transcript', draft_transcript: 'Vote' }
+  show({ count: 1, items: [waitingItem(7, { ...note, recording: '/messages/7/recording' })] })
+  await userEvent.type(await screen.findByLabelText('Your name'), 'Asha')
+  await userEvent.click(screen.getByRole('button', { name: 'Write what you hear' }))
+  const save = () => screen.getByRole('button', { name: 'Save these words' })
+  expect(save().disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Nothing to report' }).disabled).toBe(true)
+  await userEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
+  fireEvent.ended(await screen.findByLabelText('Voice note'))
+  const words = screen.getByLabelText(/What do you hear/)
+  expect(words.value).toBe('Vote')
+  await userEvent.clear(words)
+  await userEvent.type(words, 'Boat')
+  await userEvent.click(save())
+  expect(sent).toEqual([
+    ['/api/review/7', { outcome: 'heard', text: 'Boat', resolved_by: 'Asha' }],
+  ])
+})
+
+test('answering a message without a name sends nothing', async () => {
+  show({ count: 1, items: [waitingItem(3, {})] })
+  await userEvent.click(await screen.findByRole('button', { name: 'Let the computer try again' }))
+  expect(sent).toEqual([])
+  expect(screen.getByRole('alert').textContent).toMatch(/name first/)
 })

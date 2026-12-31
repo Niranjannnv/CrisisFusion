@@ -1,5 +1,5 @@
 // Turns the server's values into words. Unknown values are shown as not stated.
-const NEEDS = {
+export const NEEDS = {
   rescue: 'rescue',
   medical: 'medical help',
   medicine: 'medicine',

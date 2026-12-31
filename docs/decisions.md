@@ -2,6 +2,12 @@
 
 Important choices and the reasons for them, newest first.
 
+## 2026-12-31: Answer waiting messages on the dashboard
+The API and the dashboard save answers through `common/reviews.py`, so both follow
+the same rules. A voice note must be played to the end before its words are saved or
+it is put aside, so that nobody accepts a draft unheard. Facts left blank stay null.
+An answer never makes a dispatch.
+
 ## 2026-12-31: Show waiting messages on the dashboard, without guessing urgency
 niranjan approved the plan. The longest wait comes first, and each message says
 "urgency not known", because its facts have not been checked. A guess from single

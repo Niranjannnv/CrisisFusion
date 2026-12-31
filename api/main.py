@@ -20,13 +20,12 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from api.decisions import AnyDecision, Decision
 from api.incidents import router as incident_routes
 from api.text import Text
 from api.voice import router as voice_routes
 from common import queue as job_queue
 from common import reviews
-from common.extractions import save_reports
-from common.reply_format import FORMAT_VERSION, BadReply, PersonReport, check_reports
 
 log = logging.getLogger("uvicorn.error")
 
@@ -40,34 +39,6 @@ class NewMessage(BaseModel):
     received_at: AwareDatetime
     sender_id: Text | None = None
     language: Literal["en", "ml", "ml-Latn", "hi", "mixed"] | None = None
-
-
-class Decision(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    resolved_by: Text
-    note: Text | None = None
-
-
-class FillIn(Decision):
-    outcome: Literal["filled_in"]
-    reports: Annotated[list[PersonReport], Field(min_length=1)]
-
-
-class HeardWords(Decision):
-    """What a person heard in a voice note. The facts are taken from these words."""
-
-    outcome: Literal["heard"]
-    text: Annotated[Text, Field(max_length=4000)]
-
-
-class TryAgain(Decision):
-    outcome: Literal["try_again"]
-
-
-class NothingToExtract(Decision):
-    outcome: Literal["nothing_to_extract"]
-    note: Text
 
 
 def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60):
@@ -256,85 +227,18 @@ def create_app(database_url, redis_url, stream=job_queue.STREAM, check_every=60)
     @app.post("/review/{review_id}/resolve")
     def resolve_review_item(
         review_id: Annotated[int, Field(ge=1, lt=2**63)],
-        decision: Annotated[
-            FillIn | HeardWords | TryAgain | NothingToExtract, Field(discriminator="outcome")
-        ],
+        decision: AnyDecision,
     ):
         """Record what a person decided about one message."""
         with app.state.pool.connection() as db:
-            with db.transaction():
-                item = db.execute(
-                    """
-                    SELECT r.message_id, r.outcome, t.text, r.reason
-                    FROM review_items r JOIN message_texts t ON t.message_id = r.message_id
-                    WHERE r.id = %s FOR UPDATE OF r
-                    """,
-                    [review_id],
-                ).fetchone()
-                if not item:
-                    raise HTTPException(404, "There is no review item with this id.")
-                message_id, earlier_outcome, text, reason = item
-                if earlier_outcome:
-                    raise HTTPException(409, f"Already resolved as {earlier_outcome}.")
-                if decision.outcome == "heard" and text is not None:
-                    raise HTTPException(409, "The words of this message are already known.")
-                if decision.outcome == "try_again" and reason == "no_facts":
-                    raise HTTPException(
-                        409, "The model has read this message. Fill in the facts yourself."
-                    )
-                if decision.outcome == "filled_in" and text is None:
-                    raise HTTPException(409, 'Send what the recording says first, as "heard".')
-
-                reports = decision.reports if decision.outcome == "filled_in" else []
-                try:
-                    check_reports(reports, text or "", evidence_needed=False)
-                except BadReply as error:
-                    raise HTTPException(422, str(error)) from None
-
-                db.execute(
-                    "UPDATE review_items SET outcome = %s, resolved_by = %s,"
-                    " resolved_at = now(), note = %s WHERE id = %s",
-                    [decision.outcome, decision.resolved_by, decision.note, review_id],
-                )
-                if decision.outcome == "heard":
-                    status = "waiting"
-                    db.execute(
-                        "INSERT INTO transcripts (message_id, made_by, person, text)"
-                        " VALUES (%s, 'person', %s, %s)",
-                        [message_id, decision.resolved_by, decision.text],
-                    )
-                    db.execute("INSERT INTO extraction_jobs (message_id) VALUES (%s)", [message_id])
-                elif decision.outcome == "try_again" and text is None:
-                    status = "transcribing"
-                    db.execute(
-                        "UPDATE transcription_jobs SET status = 'waiting', tries = 0,"
-                        " next_try_at = now() WHERE message_id = %s",
-                        [message_id],
-                    )
-                elif decision.outcome == "try_again":
-                    status = "waiting"
-                    db.execute(
-                        "UPDATE extraction_jobs SET status = 'waiting', tries = 0,"
-                        " next_try_at = now() WHERE message_id = %s",
-                        [message_id],
-                    )
-                else:
-                    status = "extracted"
-                    extraction_id = db.execute(
-                        "INSERT INTO extractions (message_id, made_by, format_version, note)"
-                        " VALUES (%s, 'person', %s, %s) RETURNING id",
-                        [message_id, FORMAT_VERSION, decision.note],
-                    ).fetchone()[0]
-                    save_reports(db, extraction_id, reports)
-                    db.execute(
-                        # A voice note with nothing to extract has no job yet.
-                        "INSERT INTO extraction_jobs (message_id, status) VALUES (%s, 'extracted')"
-                        " ON CONFLICT (message_id) DO UPDATE SET status = 'extracted'",
-                        [message_id],
-                    )
-            if status == "waiting":
-                queue_now(db, message_id)
-        return {"id": message_id, "status": status}
+            try:
+                with db.transaction():
+                    done = reviews.resolve(db, review_id, decision)
+            except reviews.CannotResolve as problem:
+                raise HTTPException(problem.code, str(problem)) from None
+            if done["status"] == "waiting":
+                queue_now(db, done["id"])
+        return {"id": done["id"], "status": done["status"]}
 
     @app.post("/review/retry-unavailable")
     def retry_all_unavailable(decision: Decision):
