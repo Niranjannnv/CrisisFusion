@@ -6,3 +6,6 @@ web/package-lock.json linguist-generated
 
 # Windows needs its own line endings in the files people double-click.
 *.bat text eol=crlf
+
+# The online copy runs on Linux, which refuses Windows line endings.
+*.sh text eol=lf

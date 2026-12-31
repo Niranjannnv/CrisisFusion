@@ -64,11 +64,29 @@ Read [docs/limitations.md](docs/limitations.md) before using any of these number
 One window runs everything, with 14 invented messages and prepared replies. It is
 free, and nothing calls Claude.
 
+### In your browser, with nothing to install
+
+GitHub Codespaces lends you a computer for this. You need a GitHub account.
+
+1. Open <https://codespaces.new/Niranjannnv/CrisisFusion?quickstart=1> and press the
+   green button. The first start takes several minutes.
+2. An editor opens, with a black text window at the bottom. When that says "Ready", the
+   dashboard opens in a new tab. If it does not, click the link in the text window.
+3. When you are done, open <https://github.com/codespaces>, press the three dots beside
+   the copy and choose **Stop codespace**. **Delete** removes it with its messages.
+
+Only you can open the page. A free account has
+[a monthly allowance](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
+Without a saved payment method, GitHub blocks more use instead of charging. GitHub also
+stops the copy after about 30 minutes without use, and your decisions are kept.
+
+### On your own computer
+
 You need [Docker Desktop](https://docs.docker.com/desktop/),
 [Python](https://www.python.org/downloads/) (tested with 3.13) and
 [Git](https://git-scm.com/downloads). The first start takes several minutes.
 
-### Windows, with a double-click
+**Windows, with a double-click.**
 
 This way has not been tried on a real Windows computer yet.
 
@@ -80,7 +98,7 @@ This way has not been tried on a real Windows computer yet.
 If something is missing, the window says what to do. "Start demo" also gets the
 newest version of the project each time.
 
-### Mac or Linux, or with commands
+**Mac or Linux, or with commands.**
 
 First follow [Start the database and queue](#start-the-database-and-queue) and
 [Install the Python packages](#install-the-python-packages). Then:

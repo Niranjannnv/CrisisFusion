@@ -18,7 +18,7 @@ async function call(path, body) {
   try {
     answer = await fetch(`/api/${path}`, options)
   } catch {
-    throw new Error('The dashboard program is not answering. Is its PowerShell window still open?')
+    throw new Error('The dashboard program is not answering. Is the window that started it still open?')
   }
   const data = await answer.json().catch(() => ({}))
   if (!answer.ok) {
