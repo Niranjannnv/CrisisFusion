@@ -58,12 +58,16 @@ def save_voice_note(
 def play_recording(request: Request, id: Annotated[int, Field(ge=1, lt=2**63)]):
     """The original recording, exactly as it arrived."""
     with request.app.state.pool.connection() as db:
-        row = db.execute("SELECT audio_path FROM messages WHERE id = %s", [id]).fetchone()
-    if not row or not row[0]:
+        return recording_reply(recordings.name_of(db, id))
+
+
+def recording_reply(name):
+    """The sound file with this name, for a browser. The dashboard uses this too."""
+    if not name:
         raise HTTPException(404, "There is no recording with this id.")
     try:
-        sound = recordings.load(row[0])
+        sound = recordings.load(name)
     except recordings.Damaged as problem:
         raise HTTPException(500, str(problem)) from None
-    web_type = recordings.WEB_TYPES[row[0].rsplit(".", 1)[-1]]
+    web_type = recordings.WEB_TYPES[name.rsplit(".", 1)[-1]]
     return Response(sound, media_type=web_type, headers={"X-Content-Type-Options": "nosniff"})

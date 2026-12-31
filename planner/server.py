@@ -22,9 +22,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from api.voice import recording_reply
 from planner.desk import Desk, Refused
 from planner.plan import NoPlan
 from planner.sample import SampleDay, simulated_boats
@@ -156,6 +157,7 @@ def create_app(desk=None, dashboard=DASHBOARD):
             "newest_message": day.newest_message(),
             "incidents": incidents,
             "questions": day.questions(),
+            "waiting": day.waiting(),
             "boats": [
                 b.model_dump()
                 | {
@@ -191,6 +193,12 @@ def create_app(desk=None, dashboard=DASHBOARD):
     def show_state():
         with lock, desk.session():
             return state()
+
+    @app.get("/api/messages/{id}/recording")
+    def play_recording(id: Annotated[int, Field(ge=1, lt=2**63)]):
+        with lock:
+            name = day.recording(id)
+        return recording_reply(name)
 
     if replay:
 

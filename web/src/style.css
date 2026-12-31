@@ -69,4 +69,6 @@ summary { cursor: pointer; padding-block: 8px; font-weight: 600; }
 .pin.boat { border-radius: 5px; background: #fff; color: var(--deep); border-color: var(--deep); }
 .village { font-weight: 600; font-size: 13px; text-align: center; white-space: nowrap; color: var(--ink); text-shadow: 0 0 3px var(--land), 0 0 3px var(--land), 0 0 3px var(--land); }
 .questions { border: 1px solid var(--rule); border-radius: 6px; padding: 4px 12px; margin-bottom: 16px; }
+.waiting { border-inline-start: 8px solid var(--buoy); }
+audio { display: block; width: min(100%, 420px); margin-block: 8px; }
 .questions .row { margin-top: 8px; }

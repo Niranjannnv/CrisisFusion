@@ -70,3 +70,9 @@ def load(name):
     if hashlib.sha256(sound).hexdigest() != Path(name).stem:
         raise Damaged("The recording's file was changed or damaged after it was saved.")
     return sound
+
+
+def name_of(db, message_id):
+    """The file name of a message's recording, or None if there is none."""
+    row = db.execute("SELECT audio_path FROM messages WHERE id = %s", [message_id]).fetchone()
+    return row and row[0]

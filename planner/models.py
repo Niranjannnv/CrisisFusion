@@ -90,3 +90,9 @@ class IncidentSource(Protocol):
     def answer(self, question_id: int, same: bool, by: str, reason: str) -> dict: ...
 
     def undo_answer(self, decision, by: str, reason: str) -> None: ...
+
+    def waiting(self) -> dict | None:
+        """Messages that wait for a person, or None if this source has no such list."""
+
+    def recording(self, id: int) -> str | None:
+        """The file name of a voice note, for listening to it."""

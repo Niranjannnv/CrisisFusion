@@ -47,7 +47,7 @@ worker inside one program.
 | --- | --- | --- |
 | 1. Save | The API saves the original, then puts its number on the queue | |
 | 2. Voice only | A free speech model drafts the words. The note then waits in the review list | A person writes down what they hear |
-| 3. Facts | Claude, or a saved reply, returns facts in a fixed format, with a quote for each | Code refuses any quote that is not in the message. A bad answer is tried once more, then goes to review |
+| 3. Facts | Claude, or a saved reply, returns facts in a fixed format, with a quote for each | Code refuses any quote that is not in the message. A bad answer is tried once more, then goes to review. So does a message without any facts |
 | 4. Place | The place words are compared by sound with 5,338 named places. Up to three are kept, each with a confidence level and a reason | Rules |
 | 5. Incident | The report joins an incident nearby in time and place, or starts a new one | Rules join only on strong evidence. If unsure, a question waits for a person |
 | 6. Priority | Disagreements are settled and a priority from 1 to 4 is set. If nobody says how dangerous it is, it stays empty | Rules. Worked out each time someone looks, because waiting time matters |

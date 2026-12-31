@@ -211,8 +211,10 @@ class Worker:
             )
 
     def save_facts(self, message_id, tries, reply):
+        # A message without facts joins no incident, so a person must look at it.
+        result = "extracted" if reply.reports else "in_review"
         with self.pool.connection() as db:
-            if not self.finish(db, message_id, tries, "extracted"):
+            if not self.finish(db, message_id, tries, result):
                 return "taken_over"
             row = db.execute(
                 """
@@ -225,8 +227,15 @@ class Worker:
             ).fetchone()
             if row:
                 save_reports(db, row[0], reply.reports)
-        log.info("Message %s: facts saved", message_id)
-        return "extracted"
+            if not reply.reports:
+                db.execute(
+                    "INSERT INTO review_items (message_id, reason, details)"
+                    " VALUES (%s, 'no_facts', 'The model found no facts in this message')"
+                    " ON CONFLICT (message_id) WHERE outcome IS NULL DO NOTHING",
+                    [message_id],
+                )
+        log.info("Message %s: %s", message_id, "facts saved" if reply.reports else "no facts")
+        return result
 
     def send_to_review(self, message_id, tries, reason, details):
         details = details.replace("\x00", "\ufffd").encode("utf-8", "replace").decode()

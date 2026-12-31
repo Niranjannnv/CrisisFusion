@@ -27,6 +27,7 @@ Written on 30 December 2026, for continuing in Claude Code on a computer. Read `
 | Incident worker, merges, undo and questions. Built overnight, not yet reviewed | `workers/incidents.py`, `workers/grouping.py`, `common/incidents.py` |
 | Contradictions, verdict and priority. Built overnight, not yet reviewed | `common/verification.py`, `common/priority.py` |
 | Incident pages in the API | `api/incidents.py` |
+| Waiting messages on the dashboard. Step 1 (see and listen) is built. Next: step 2 (answer there), step 3 (demo examples) | `common/reviews.py`, `web/src/Waiting.jsx` |
 | Practice incidents, with drafted answers nobody has checked | `data/dev/incident_practice.jsonl`, `data/dev/incident_answers.jsonl` |
 | Free load and crash test for intake and extraction. In 10,000 messages, nothing was lost or counted twice | `eval/load_test.py`, `eval/results/load-*.md` |
 | Voice notes: recording, draft by a free speech model, check by a person. Tested with computer voices only | `api/voice.py`, `workers/transcription.py`, `docs/voice-plan.md` |

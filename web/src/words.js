@@ -52,6 +52,10 @@ export const from = (message) =>
 export const minutes = (n) =>
   n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`
 
+// Whole minutes between two times, never below zero.
+export const minutesSince = (then, now) =>
+  Math.max(0, Math.floor((new Date(now) - new Date(then)) / 60000))
+
 // Why an incident has its priority, with the messages that show it.
 export function because(incident) {
   const reason = incident.priority_reason || ''

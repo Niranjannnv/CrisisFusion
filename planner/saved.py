@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from common import incidents
+from common import incidents, recordings, reviews
 from common.pictures import build
 from planner.desk import Decision
 from planner.models import Evidence, Incident
@@ -75,6 +75,16 @@ class DatabaseDay:
                 " FROM messages m JOIN message_texts t ON t.message_id = m.id WHERE text IS NOT NULL"
                 " ORDER BY received_at DESC, id DESC LIMIT 1"
             )
+
+    # Messages that wait for a person
+
+    def waiting(self):
+        with self.session():
+            return reviews.overview(self.db)
+
+    def recording(self, id):
+        with self.session():
+            return recordings.name_of(self.db, id)
 
     # Incidents
 

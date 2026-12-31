@@ -1,11 +1,12 @@
 import os
 
 import pytest
-from conftest import add_message
+from conftest import add_message, add_report
 from fastapi.testclient import TestClient
 from test_worker import BAD, BUSY, GOOD, TEXT, count, job
 
 from api.main import create_app
+from common import incidents, reviews
 from workers.answers import Answer
 
 ME = {"resolved_by": "niranjan"}
@@ -135,3 +136,49 @@ def test_all_outage_failures_can_be_retried_at_once(api, live_db, worker):
     assert [worker.run_once(), worker.run_once()] == ["extracted"] * 2
     status = api.get("/status").json()
     assert status["saved"] == status["extracted"] + status["in_review"] == 3
+
+
+NO_FACTS = Answer("replied", '{"reports": []}')
+
+
+def test_a_message_without_facts_waits_for_a_person(api, live_db, worker):
+    id = fail(live_db, worker, NO_FACTS)
+    (item,) = api.get("/review").json()
+    assert (item["id"], item["reason"]) == (id, "no_facts")
+    # The same model gives the same answer, so only a person can add facts.
+    assert resolve(api, item["review_id"], outcome="try_again").status_code == 409
+    report = {"danger": 3}
+    assert resolve(api, item["review_id"], outcome="filled_in", reports=[report]).is_success
+    message = api.get(f"/messages/{id}").json()
+    assert (message["status"], message["extraction"]["made_by"]) == ("extracted", "person")
+    assert count(live_db, "extractions") == 2  # the model's empty answer is kept
+
+
+def test_overview_counts_everything_even_if_the_lists_are_cut(live_db, worker):
+    ids = [fail(live_db, worker, Answer("declined"), number=n) for n in (1, 2, 3)]
+    quiet = fail(live_db, worker, NO_FACTS, number=4)
+    add_message(live_db, TEXT, 5)  # not read yet
+    add_report(live_db, ["the temple"], 6)  # read, but in no incident yet
+    seen = reviews.overview(live_db, limit=2)
+    assert (seen["count"], [i["id"] for i in seen["items"]]) == (3, ids[:2])
+    assert (seen["no_facts_count"], [i["id"] for i in seen["no_facts"]]) == (1, [quiet])
+    assert seen["still_reading"]["count"] == 2
+
+
+def test_a_message_in_an_incident_is_no_longer_being_read(live_db):
+    report = add_report(live_db, ["the temple"])
+    live_db.execute("UPDATE extraction_jobs SET status = 'extracted'")
+    assert reviews.overview(live_db)["still_reading"]["count"] == 1
+    incidents.start_incident(live_db, report)
+    still = reviews.overview(live_db)["still_reading"]
+    assert still == {"count": 0, "oldest_received_at": None}
+
+
+def test_the_longest_wait_comes_first(live_db, worker):
+    new = fail(live_db, worker, Answer("declined"), number=1)
+    old = live_db.execute(
+        "INSERT INTO messages (source, external_id, body, received_at)"
+        " VALUES ('sms', 'M-2', 'x', now() - interval '1 hour') RETURNING id"
+    ).fetchone()[0]
+    live_db.execute("INSERT INTO review_items (message_id, reason) VALUES (%s, 'declined')", [old])
+    assert [i["id"] for i in reviews.overview(live_db)["items"]] == [old, new]
