@@ -1,0 +1,9 @@
+# Used with docker-compose.yml by eval/load_test.py. It gives the test its own
+# database and queue, on other ports, so your saved messages are never touched.
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:5433:5432"
+  redis:
+    ports: !override
+      - "127.0.0.1:6380:6379"

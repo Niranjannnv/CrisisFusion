@@ -18,5 +18,8 @@ dist/
 
 .DS_Store
 
+# Notes from the load test
+eval/results/*.log
+
 # Made while the demo stops
 .stop-demo

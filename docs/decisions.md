@@ -63,6 +63,18 @@ while building, from the practice messages and a few made-up phrases:
 - A place more than 5 km from the named village is left out.
 The distances and the limits for how alike two names must be are guesses.
 
+## 2026-12-31: How the load test is set up
+Chosen while building, for niranjan to review:
+- It starts its own database and queue on other ports and removes them after, so
+  killing them cannot touch real saved messages.
+- Replies are made up on the computer and the API key is blanked, so it is free.
+- 4 in every 100 messages fail on purpose: declined, always bad, bad once, busy
+  once. This checks that failures are counted correctly too.
+- The sender repeats a message until the API accepts it. A source that gives up
+  while the API is down would lose that message, and we could not know.
+- Services are killed without warning, not stopped politely, and stay down for
+  10 seconds. The kill points and the reply times are guesses.
+
 ## 2026-12-31: niranjan accepted all 100 drafted answers
 Every answer was marked right on the checking page, with no changes to the
 rules. The marks were made in under 3 minutes, about 1.5 seconds each, so this
