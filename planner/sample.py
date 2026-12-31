@@ -40,6 +40,9 @@ class SampleDay:
             raise ValueError("That was the last message.")
         self.shown += 1
 
+    def catch_up(self):
+        pass  # nothing is read here, the facts are already in the file
+
     def now(self):
         return datetime.fromisoformat(self.messages[self.shown - 1]["received_at"])
 

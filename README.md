@@ -61,7 +61,7 @@ Read [docs/limitations.md](docs/limitations.md) before using any of these number
 
 ## Try it
 
-One window runs everything, with 12 invented messages and prepared replies. It is
+One window runs everything, with 14 invented messages and prepared replies. It is
 free, and nothing calls Claude.
 
 You need [Docker Desktop](https://docs.docker.com/desktop/),
@@ -99,6 +99,13 @@ First follow [Start the database and queue](#start-the-database-and-queue) and
    merges two incidents, and you can undo it under "Decisions so far".
 5. At 08:50, open the incident with D-10 and press **Undo merge of D-10**.
 6. Under the map, mark a water route as blocked and watch the plan change.
+7. In **Messages waiting for a person**, R-01 is a message whose prepared answer is
+   wrong on purpose. Press **Fill in the facts** and enter what it says.
+8. The last message, V-01, is a voice note. Play it to the end, press **Write what you
+   hear** and correct the draft. "വോട്ട്" (vote) should be "ബോട്ട്" (boat), and "മുട്ടാല"
+   should be "മുട്ടാർ" (Muttar). A prepared answer exists only for the exact words in
+   `data/dev/demo_day.json`. With any other words the message comes back, and you fill
+   in the facts yourself.
 
 **Start over** deletes the demo's own database, `crisisfusion_demo`, and never your
 main one.

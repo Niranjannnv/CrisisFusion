@@ -267,3 +267,10 @@ test('answering a message without a name sends nothing', async () => {
   expect(sent).toEqual([])
   expect(screen.getByRole('alert').textContent).toMatch(/name first/)
 })
+
+test('a new voice note is announced without words', async () => {
+  const note = { message_id: 'V-01', text: null, received_at: state.now }
+  global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ ...state, newest_message: note }) }))
+  render(<App />)
+  expect(await screen.findByText('A voice note, V-01. Listen to it below.')).toBeTruthy()
+})

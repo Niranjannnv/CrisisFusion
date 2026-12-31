@@ -67,7 +67,7 @@ New messages never create, move or cancel an approved dispatch. If the facts cha
 
 ## What the demo does and does not show
 
-It uses the real message API, queue, workers, matching and priority rules. Only Claude's replies are prepared. The 12 messages were written for the demo, and three were reworded so that the map rules could find their places. It shows that the parts work together, and says nothing about accuracy.
+It uses the real message API, queue, workers, matching and priority rules. Only Claude's replies and the speech model's draft of the one voice note are prepared. The 14 messages were written for the demo, and three were reworded so that the map rules could find their places. It shows that the parts work together, and says nothing about accuracy.
 
 ## Not connected yet
 

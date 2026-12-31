@@ -44,7 +44,7 @@ Word errors look high partly because Malayalam words can be written joined or ap
 - The model always listens for Malayalam. Hindi or English notes will get a poor draft.
 - After 3 failed tries a person gets the note without a draft.
 - A person's version is final, because facts are taken from it once.
-- The dashboard plays waiting voice notes and takes the answer. It wants the note played to the end first, but only the page checks this, not the API. The demo has no voice note yet.
+- The dashboard plays waiting voice notes and takes the answer. It wants the note played to the end first, but only the page checks this, not the API. The demo has one voice note, with a draft that the model wrote earlier.
 - Recordings are in the `recordings` folder, which is never uploaded to GitHub. A backup needs that folder as well as the database.
 
 ## New pieces to install

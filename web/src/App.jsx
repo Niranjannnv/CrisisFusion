@@ -152,7 +152,9 @@ export default function App() {
         <div className="columns">
           <div>
             <h2>Newest message</h2>
-            {message ? <blockquote>{message.text}</blockquote> : <p>No messages yet.</p>}
+            {message?.text && <blockquote>{message.text}</blockquote>}
+            {message && !message.text && <p>A voice note, {message.message_id}. Listen to it below.</p>}
+            {!message && <p>No messages yet.</p>}
             {message && !newest && <p className="soft">It is not part of any incident.</p>}
             {message?.english && <p className="soft">In English: {message.english}</p>}
           </div>
