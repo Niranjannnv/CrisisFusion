@@ -1,6 +1,6 @@
 # Voice notes (Week 7)
 
-**Status: built before review.** niranjan asked for the work to continue and will review it afterwards, so every choice marked (guess) is open.
+**Status: built, and merged by niranjan on 31 December 2026.** Every choice marked (guess) can still change.
 
 **Goal:** take a Malayalam recording as a flood report. Everything runs free, on one computer.
 
