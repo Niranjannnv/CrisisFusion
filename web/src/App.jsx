@@ -77,13 +77,13 @@ export default function App() {
   }, [live])
 
   // Every decision carries the name of the person making it.
-  const decide = (path, body) => {
+  const decide = (path, body, nameField = 'by') => {
     if (!name.trim()) {
       setProblem('Type your name first. A person must make every decision.')
       nameBox.current?.focus()
       return Promise.resolve(false)
     }
-    return load(path, { ...body, by: name.trim() })
+    return load(path, { ...body, [nameField]: name.trim() })
   }
 
   if (!state) return <p className="band">{problem || 'Loading…'}</p>

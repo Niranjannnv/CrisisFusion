@@ -61,9 +61,9 @@ checked yet.
   Return trips are not planned.
 - A report that nobody at the place has confirmed gets no boat until a person checks
   it. This avoids wasted trips, but could delay a real rescue.
-- **Messages waiting for a person show on the dashboard, but can only be answered on
-  the API page.** The dashboard cannot tell which of them are urgent, so the longest
-  wait comes first.
+- The dashboard cannot tell which waiting messages are urgent, so the longest wait
+  comes first.
+- A person's answer about a waiting message is final. The dashboard cannot undo it.
 
 ## Safety and privacy
 

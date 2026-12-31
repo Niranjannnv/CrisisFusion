@@ -25,6 +25,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from api.decisions import AnyDecision
 from api.voice import recording_reply
 from planner.desk import Desk, Refused
 from planner.plan import NoPlan
@@ -199,6 +200,16 @@ def create_app(desk=None, dashboard=DASHBOARD):
         with lock:
             name = day.recording(id)
         return recording_reply(name)
+
+    @app.post("/api/review/{review_id}")
+    def answer_message(review_id: Annotated[int, Field(ge=1, lt=2**63)], decision: AnyDecision):
+        """What a person decided about a waiting message. It never makes a dispatch."""
+        with lock, desk.session(write=True):
+            try:
+                message_id = day.resolve(review_id, decision)
+            except ValueError as problem:
+                raise Refused(str(problem)) from None
+            return state(f"{message_id} was checked by {decision.resolved_by}.")
 
     if replay:
 

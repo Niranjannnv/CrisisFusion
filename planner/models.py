@@ -94,5 +94,8 @@ class IncidentSource(Protocol):
     def waiting(self) -> dict | None:
         """Messages that wait for a person, or None if this source has no such list."""
 
+    def resolve(self, review_id: int, decision) -> str:
+        """Save a person's answer about a waiting message. Returns its message_id."""
+
     def recording(self, id: int) -> str | None:
         """The file name of a voice note, for listening to it."""

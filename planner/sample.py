@@ -80,6 +80,9 @@ class SampleDay:
     def waiting(self):
         return None  # this day starts from finished incidents, so nothing waits
 
+    def resolve(self, review_id, decision):
+        raise ValueError("There is no such message.")
+
     def recording(self, id):
         return None
 

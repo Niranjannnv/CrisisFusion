@@ -65,7 +65,7 @@ no facts. Three of them name real landmarks.
 
 ## Resolve a message in review
 
-Find its `review_id` with `GET /review`, then send one of these to
+The dashboard has buttons for this. On the API page, find its `review_id` with `GET /review`, then send one of these to
 `POST /review/{review_id}/resolve`:
 
 - **Fill in the facts.** Leave out anything the message does not say:

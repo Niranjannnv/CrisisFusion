@@ -171,7 +171,15 @@ def test_a_message_in_an_incident_is_no_longer_being_read(live_db):
     assert reviews.overview(live_db)["still_reading"]["count"] == 1
     incidents.start_incident(live_db, report)
     still = reviews.overview(live_db)["still_reading"]
-    assert still == {"count": 0, "oldest_received_at": None}
+    assert still == {"count": 0, "oldest_since": None}
+
+
+def test_an_answered_message_starts_its_reading_time_again(api, live_db, worker):
+    fail(live_db, worker, Answer("declined"))
+    (item,) = api.get("/review").json()
+    resolve(api, item["review_id"], outcome="try_again")
+    answered = live_db.execute("SELECT resolved_at FROM review_items").fetchone()[0]
+    assert reviews.overview(live_db)["still_reading"]["oldest_since"] == answered
 
 
 def test_the_longest_wait_comes_first(live_db, worker):

@@ -16,6 +16,14 @@ from planner.desk import Decision
 from planner.models import Evidence, Incident
 
 
+# The names used in the facts, as the dashboard's form calls them.
+PLAIN_WORDS = {
+    "a phrase in place_words is not in the message": "these place words are not in the message",
+    "people_min is above people_max": '"at least" is above "at most"',
+    "report ": "Group ",
+}
+
+
 def shown(number):
     return None if number is None else f"I-{number}"
 
@@ -81,6 +89,16 @@ class DatabaseDay:
     def waiting(self):
         with self.session():
             return reviews.overview(self.db)
+
+    def resolve(self, review_id, decision):
+        with self.session(write=True):
+            try:
+                return reviews.resolve(self.db, review_id, decision)["message_id"]
+            except reviews.CannotResolve as problem:
+                text = str(problem)
+                for name, words in PLAIN_WORDS.items():
+                    text = text.replace(name, words)
+                raise ValueError(text) from None
 
     def recording(self, id):
         with self.session():

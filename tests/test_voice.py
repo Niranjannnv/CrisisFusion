@@ -303,3 +303,35 @@ def test_the_dashboard_shows_and_plays_a_waiting_voice_note(api, fresh_database_
         played = web.get(f"/api/messages/{id}/recording")
         assert (played.content, played.headers["content-type"]) == (SOUND, "audio/wav")
         assert web.get("/api/messages/999/recording").status_code == 404
+
+
+def test_a_voice_note_can_be_answered_on_the_dashboard(
+    api, live_db, fresh_database_url, listen, worker
+):
+    id = send(api).json()["id"]
+    listen(Heard(DRAFT))
+    with ConnectionPool(fresh_database_url, min_size=1, open=True) as pool:
+        day = DatabaseDay(pool)
+        web = TestClient(create_dashboard(Desk(day, *simulated_boats(), records=day)))
+
+        def answer(**decision):
+            (item,) = web.get("/api/state").json()["waiting"]["items"]
+            return web.post(f"/api/review/{item['review_id']}", json=ME | decision)
+
+        nameless = answer(outcome="heard", text=TEXT, resolved_by=" ")
+        assert (nameless.status_code, count(live_db, "extraction_jobs")) == (422, 0)
+        state = answer(outcome="heard", text=TEXT).json()
+        assert state["last_change"]["cause"] == "V-1 was checked by niranjan."
+        assert (state["waiting"]["count"], state["waiting"]["still_reading"]["count"]) == (0, 1)
+
+        # The worker finds the words by itself, without being told by the dashboard.
+        worker.asker.answers = [Answer("declined")]
+        assert worker.run_once() == "in_review"
+        assert worker.asker.asked == [(TEXT, None)]
+        guessed = answer(outcome="filled_in", reports=[{"place_words": ["not in the text"]}])
+        assert guessed.status_code == 409 and "place words are not" in guessed.json()["detail"]
+        assert count(live_db, "extractions") == 0
+        state = answer(outcome="filled_in", reports=[{"danger": 3}]).json()
+        assert state["waiting"]["count"] == 0 and state["dispatches"] == []
+    message = api.get(f"/messages/{id}").json()
+    assert (message["status"], message["extraction"]["made_by"]) == ("extracted", "person")

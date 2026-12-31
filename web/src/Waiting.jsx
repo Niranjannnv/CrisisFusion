@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Answer from './Answer.jsx'
 import { from, minutes, minutesSince } from './words.js'
 
 const FIRST = 5 // shown before "Show more"
@@ -13,7 +14,7 @@ const WHY = {
   no_facts: 'The AI found no facts in this message.',
 }
 
-function Recording({ id }) {
+function Recording({ id, onPlayed, onProblem }) {
   const [sound, setSound] = useState(null)
   const [problem, setProblem] = useState('')
   useEffect(() => () => sound && URL.revokeObjectURL(sound), [sound])
@@ -29,6 +30,7 @@ function Recording({ id }) {
       }
       setSound(URL.createObjectURL(await answer.blob()))
     } catch (error) {
+      onProblem()
       setProblem(`The recording could not be opened. ${error.message}`)
     }
   }
@@ -40,7 +42,11 @@ function Recording({ id }) {
           autoPlay
           src={sound}
           aria-label="Voice note"
-          onError={() => setProblem('This browser cannot play the recording.')}
+          onEnded={onPlayed}
+          onError={() => {
+            onProblem()
+            setProblem('This browser cannot play the recording.')
+          }}
         />
       ) : (
         <button onClick={load}>Play voice note</button>
@@ -54,7 +60,9 @@ function Recording({ id }) {
   )
 }
 
-function Message({ item, now }) {
+function Message({ item, now, busy, decide }) {
+  const [played, setPlayed] = useState(false)
+  const [unplayable, setUnplayable] = useState(false)
   return (
     <li className="item">
       <article aria-label={`Waiting message ${item.message_id}`}>
@@ -64,7 +72,13 @@ function Message({ item, now }) {
           <span className="soft">{from(item)}</span>
         </p>
         {item.text != null && <blockquote>{item.text}</blockquote>}
-        {item.recording && <Recording id={item.id} />}
+        {item.recording && (
+          <Recording
+            id={item.id}
+            onPlayed={() => setPlayed(true)}
+            onProblem={() => setUnplayable(true)}
+          />
+        )}
         {item.draft_transcript && (
           <>
             <p className="soft">The computer&apos;s draft, which may be wrong:</p>
@@ -72,19 +86,20 @@ function Message({ item, now }) {
           </>
         )}
         <p className="soft">{WHY[item.reason] || 'A person must look at this message.'}</p>
+        <Answer {...{ item, played, unplayable, busy, decide }} />
       </article>
     </li>
   )
 }
 
-function Messages({ items, count, now }) {
+function Messages({ items, count, ...shared }) {
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, FIRST)
   return (
     <>
       <ul>
         {shown.map((item) => (
-          <Message key={item.review_id} item={item} now={now} />
+          <Message key={item.review_id} item={item} {...shared} />
         ))}
       </ul>
       {items.length > shown.length && (
@@ -97,11 +112,12 @@ function Messages({ items, count, now }) {
   )
 }
 
-export default function Waiting({ state }) {
+export default function Waiting({ state, busy, decide }) {
   const { waiting, now } = state
   if (!waiting) return null
   const { count, items, no_facts_count: noFactsCount, no_facts: noFacts } = waiting
-  const { count: reading, oldest_received_at: oldest } = waiting.still_reading
+  const { count: reading, oldest_since: oldest } = waiting.still_reading
+  const shared = { now, busy, decide }
   const longest = reading ? minutesSince(oldest, now) : 0
   return (
     <section className={`band ${count ? 'waiting' : ''}`} aria-labelledby="waiting-title">
@@ -112,7 +128,7 @@ export default function Waiting({ state }) {
             These are not in the incidents or the boat plan yet, and any of them could be urgent. The
             longest wait is first.
           </p>
-          <Messages items={items} count={count} now={now} />
+          <Messages items={items} count={count} {...shared} />
         </>
       ) : (
         <p className="soft">Every message the computer could not read has been checked.</p>
@@ -120,7 +136,7 @@ export default function Waiting({ state }) {
       {reading > 0 && (
         <p className={longest >= SLOW ? 'warn' : 'soft'}>
           The computer is still working on {reading} {reading === 1 ? 'message' : 'messages'}. The
-          oldest came {minutes(longest)} ago.
+          longest has taken {minutes(longest)}.
           {longest >= SLOW && ' That is too long. Check that all the programs are running.'}
         </p>
       )}
@@ -128,7 +144,7 @@ export default function Waiting({ state }) {
         <details>
           <summary>The AI found no facts in these ({noFactsCount})</summary>
           <p className="soft">Many are harmless, such as a thank you. Look for any it misread.</p>
-          <Messages items={noFacts} count={noFactsCount} now={now} />
+          <Messages items={noFacts} count={noFactsCount} {...shared} />
         </details>
       )}
     </section>
